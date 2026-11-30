@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>反推器 · WoWS 火炮计算器</title>
+<style>
+:root{
+  --bg:#0a111d; --card:#121d2e; --line:#1e2c42;
+  --txt:#e8eef7; --dim:#8fa3bd; --accent:#4ea8de; --accent2:#f4a261;
+  --red:#e05c4b; --green:#48b07a;
+}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1200px 600px at 50% -10%,#16283f 0%,var(--bg) 60%);
+  color:var(--txt);font:15px/1.6 "Segoe UI","Microsoft YaHei",system-ui,sans-serif;min-height:100vh}
+header{padding:38px 24px 10px;text-align:center}
+h1{margin:0;font-size:clamp(24px,3.4vw,38px);letter-spacing:.06em;font-weight:700}
+h1 span{color:var(--accent)}
+.sub{color:var(--dim);font-size:13px;margin-top:8px;letter-spacing:.08em}
+.wrap{max-width:1180px;margin:0 auto;padding:18px 20px 60px;display:grid;
+  grid-template-columns:380px 1fr;gap:18px;align-items:start}
+@media(max-width:900px){.wrap{grid-template-columns:1fr}}
+.card{background:linear-gradient(180deg,rgba(30,44,66,.55),rgba(18,29,46,.9));
+  border:1px solid var(--line);border-radius:14px;padding:18px 18px 20px;margin-bottom:18px;
+  box-shadow:0 10px 30px rgba(0,0,0,.28)}
+.card h2{margin:0 0 14px;font-size:13px;letter-spacing:.16em;color:var(--dim);font-weight:600;text-transform:uppercase}
+label{display:block;font-size:12.5px;color:var(--dim);margin:12px 0 5px;letter-spacing:.04em}
+input,select{width:100%;background:#0a1421;border:1px solid var(--line);color:var(--txt);
+  border-radius:9px;padding:9px 11px;font-size:15px;font-variant-numeric:tabular-nums;outline:none}
+input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(78,168,222,.15)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hint{font-size:11.5px;color:#6e8299;margin-top:6px;line-height:1.75}
+.btns{display:flex;gap:10px;margin-top:16px}
+button{flex:1;background:#16283f;color:var(--txt);border:1px solid var(--line);border-radius:9px;
+  padding:10px;font-size:14px;cursor:pointer;transition:.15s}
+button:hover{border-color:var(--accent);color:var(--accent)}
+button.primary{background:linear-gradient(180deg,#2f6f9e,#1f4d70);border-color:#3c86bd}
+button.primary:hover{color:#fff;border-color:#5aa8e0}
+.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.stat{background:#0c1724;border:1px solid var(--line);border-radius:11px;padding:13px 14px}
+.stat .k{font-size:11.5px;color:var(--dim);letter-spacing:.08em}
+.stat .v{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:3px}
+.stat .u{font-size:12px;color:var(--dim);font-weight:400;margin-left:3px}
+.stat .note{font-size:11.5px;color:#6e8299;margin-top:2px;line-height:1.45}
+.stat.ap .v{color:var(--red)} .stat.he .v{color:var(--accent2)} .stat.pen .v{color:var(--accent)}
+canvas{width:100%;height:340px;display:block}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:12.5px;color:var(--dim);margin-top:10px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+table{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left;color:var(--dim)}
+th{color:var(--dim);font-weight:500;font-size:12px;letter-spacing:.05em}
+code{background:#0a1421;border:1px solid var(--line);border-radius:5px;padding:1px 6px;font-size:12.5px;color:#a9c7e6}
+.formula{font-family:ui-monospace,Consolas,monospace;font-size:13px;color:#a9c7e6;line-height:2}
+.formula b{color:var(--accent2);font-weight:600}
+footer{max-width:1180px;margin:0 auto;padding:0 20px 40px;color:#6e8299;font-size:12px;line-height:1.9}
+.warn{color:var(--accent2)}
+</style>
+</head>
+<body>
+<header>
+  <h1>反推器 <span>Solver</span></h1>
+  <div class="sub">开发日志只给「口径 + 初速 + 标伤」—— 弹重、硬度、风阻都能倒着算</div>
+  <div class="sub" style="margin-top:8px"><a href="index.html" style="color:var(--accent);text-decoration:none">← 回到计算器</a></div>
+</header>
+
+<div class="wrap" style="grid-template-columns:1fr 1fr;max-width:980px">
+  <div class="card">
+    <h2>输入</h2>
+    <div class="row">
+      <div><label>口径 (mm)</label><input id="rCal" type="number" value="203" step="1"></div>
+      <div><label>初速 (m/s)</label><input id="rV0" type="number" value="853" step="1"></div>
+    </div>
+    <label>AP 标伤</label>
+    <input id="rAp" type="number" value="4800" step="50">
+    <label>系别</label>
+    <select id="rFam">
+      <option value="美国|standard">美国</option>
+      <option value="日本|standard">日本</option>
+      <option value="英国|standard">英国</option>
+      <option value="德国|germDyn">德国（AP 随口径）</option>
+      <option value="苏联|standard">苏联</option>
+      <option value="法国|standard">法国</option>
+      <option value="意大利|standard">意大利</option>
+      <option value="泛亚|standard">泛亚</option>
+      <option value="荷兰|standard">荷兰</option>
+      <option value="欧洲|standard">欧洲</option>
+      <option value="西班牙|standard">西班牙</option>
+      <option value="英联邦|standard">英联邦</option>
+      <option value="泛美|standard">泛美（普通）</option>
+      <option value="泛美|panamCR" selected>泛美重巡（HE ×0.78）</option>
+      <option value="泛美|panamBB">泛美战列（AP ×0.90）</option>
+      <option value="德国|germCL">德系轻巡 150（AP ×1.20）</option>
+      <option value="德国|germCA">德系重巡 203（AP ×1.15）</option>
+      <option value="荷兰|dutch128">荷兰 128（AP ×1.24）</option>
+      <option value="其他|old152">一战老巡洋 152（AP ×0.80）</option>
+    </select>
+    <div class="btns"><button class="primary" id="rBtn">反推弹重</button>
+      <button id="rGo">在计算器中打开 →</button></div>
+    <div class="hint">
+      只吃 <code>口径 + 初速 + AP 标伤 + 系别</code>，不需要硬度 / 风阻 / 穿深：<br>
+      <code>m = (D / (AP家族系数 · 46.647 · v^0.3432))^(1/0.4767)</code><br>
+      「在计算器中打开」会把反推弹重连同同口径典型硬度/风阻一起带进计算器，直接出穿深曲线。
+    </div>
+  </div>
+
+  <div>
+    <div class="card">
+      <h2>结果</h2>
+      <div class="res" style="grid-template-columns:1fr 1fr">
+        <div class="stat"><div class="k">反推弹重</div><div class="v" id="rMass">—<span class="u">kg</span></div><div class="note" id="rNote">—</div></div>
+        <div class="stat"><div class="k">同口径典型弹重</div><div class="v" id="rTyp">—<span class="u">kg</span></div><div class="note" id="rTypN">16585 · d^3.07</div></div>
+      </div>
+      <div class="res" style="margin-top:12px;grid-template-columns:1fr 1fr">
+        <div class="stat he"><div class="k">HE 参考标伤</div><div class="v" id="rHe">—</div><div class="note" id="rHen">按系别系数估算</div></div>
+        <div class="stat ap"><div class="k">AP 复核</div><div class="v" id="rAp2">—</div><div class="note" id="rAp2n">代回公式应等于输入</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>家族 / 系别系数</h2>
+      <table>
+        <thead><tr><th>系别 / 家族</th><th>AP</th><th>HE</th></tr></thead>
+        <tbody>
+          <tr><td>标准</td><td>×1.00</td><td>×1.00</td></tr>
+          <tr><td>泛美重巡</td><td>×1.02</td><td><span class="warn">×0.78</span></td></tr>
+          <tr><td>泛美战列</td><td><span class="warn">×0.90</span></td><td>×1.00</td></tr>
+          <tr><td>德系（随口径）</td><td>150mm ×1.28 → 406mm ×1.02</td><td>×1.00</td></tr>
+          <tr><td>德系轻巡 150</td><td>×1.20</td><td>×1.00</td></tr>
+          <tr><td>一战老巡洋 152</td><td>×0.80</td><td>×1.00</td></tr>
+          <tr><td>国别（HE）</td><td>—</td><td>德 0.825 · 日 1.156 · 英 1.121</td></tr>
+        </tbody>
+      </table>
+      <div class="hint">HE 参考 = 13.605 · cal^1.0049 × 国别 × 家族。用它可以直接对照开发日志给的 HE 数值。</div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  反推是把标伤公式 <code>D = 46.647 · m^0.4767 · v^0.3432</code> 对 m 求反解；
+  弹重、口径、初速三者构成一个闭式，不需要穿深数据。
+</footer>
+
+<script>
+const TYP = [{"max": 130, "mass": 33, "v0": 861, "K": 1700, "drag": 0.234}, {"max": 160, "mass": 51, "v0": 870, "K": 2258, "drag": 0.321}, {"max": 210, "mass": 125, "v0": 845, "K": 2468, "drag": 0.321}, {"max": 260, "mass": 207, "v0": 900, "K": 2882, "drag": 0.27}, {"max": 330, "mass": 415, "v0": 865, "K": 2432, "drag": 0.283}, {"max": 400, "mass": 800, "v0": 820, "K": 2434, "drag": 0.314}, {"max": 460, "mass": 1157, "v0": 788, "K": 2539, "drag": 0.299}, {"max": 999, "mass": 2336, "v0": 765, "K": 2050, "drag": 0.308}];
+const NATION = {"美国": 1.0, "日本": 1.156, "英国": 1.121, "泛亚": 1.018, "法国": 1.007, "苏联": 1.006, "英联邦": 1.001, "泛美": 0.998, "欧洲": 0.995, "荷兰": 0.995, "西班牙": 0.986, "意大利": 0.981, "德国": 0.825};
+const FAM = {standard:{ap:1,he:1}, panamCR:{ap:1.02,he:0.778}, panamBB:{ap:0.90,he:1},
+             germCL:{ap:1.20,he:1}, old152:{ap:0.80,he:1}, germCA:{ap:1.15,he:1},
+             dutch128:{ap:1.24,he:1}, germDyn:{ap:'dyn',he:1}};
+const germAp = cal => 1 + 0.28 * Math.exp(-(cal - 150) / 105);
+const famAp = (f, cal) => (f.ap === 'dyn' ? germAp(cal) : f.ap);
+const $ = id => document.getElementById(id);
+const massTyp = cal => 16584.774 * Math.pow(cal / 1000, 3.07);
+const typOf = cal => TYP.find(t => cal <= t.max) || TYP[TYP.length-1];
+const r50 = v => Math.round(v / 50) * 50;
+const heRaw = (o, nat, f) => 13.6048 * Math.pow(o.cal, 1.0049) * (NATION[nat] || 1) * (f || 1);
+
+function famOf(){
+  const v = $('rFam').value.split('|');
+  return {nation: v[0], key: v[1], f: FAM[v[1]] || FAM.standard};
+}
+
+let last = null;
+
+function reverse(){
+  const cal = +$('rCal').value, v0 = +$('rV0').value, D = +$('rAp').value;
+  const {nation, key, f} = famOf();
+  const t = massTyp(cal);
+  $('rTyp').innerHTML = t.toFixed(1) + '<span class="u">kg</span>';
+  if (!(cal > 0 && v0 > 0 && D > 0)){
+    $('rMass').innerHTML = '—'; $('rNote').textContent = '填口径 / 初速 / 标伤';
+    last = null; return;
+  }
+  const fa = famAp(f, cal);
+  const m = Math.pow(D / (fa * 46.6468 * Math.pow(v0, 0.3432)), 1 / 0.4767);
+  const ratio = m / t;
+  const tag = ratio > 1.3 ? '超重弹 +' + ((ratio-1)*100).toFixed(0) + '%'
+            : ratio < 0.72 ? '轻弹 ' + ((ratio-1)*100).toFixed(0) + '%'
+            : '正常范围';
+  $('rMass').innerHTML = m.toFixed(1) + '<span class="u">kg</span>';
+  $('rNote').textContent = '×' + ratio.toFixed(2) + ' · ' + tag +
+    (fa !== 1 ? ' · AP×' + fa.toFixed(2) : '');
+  $('rTypN').textContent = '×' + ratio.toFixed(2) + ' · 16585·d^3.07';
+
+  const he = heRaw({cal}, nation, f.he);
+  $('rHe').innerHTML = r50(he).toLocaleString();
+  $('rHen').textContent = nation + ' ×' + (NATION[nation]||1).toFixed(3) +
+    (f.he !== 1 ? ' · 家族 ×' + f.he : '');
+  const apc = 46.6468 * Math.pow(m, 0.4767) * Math.pow(v0, 0.3432) * fa;
+  $('rAp2').innerHTML = r50(apc).toLocaleString();
+  $('rAp2n').textContent = '输入 ' + D.toLocaleString() + ' → 取整 ' + r50(apc).toLocaleString();
+
+  const ty = typOf(cal);
+  last = {cal, v0, m, K: ty.K, drag: ty.drag, nation, key};
+}
+
+$('rBtn').addEventListener('click', reverse);
+$('rGo').addEventListener('click', ()=>{
+  reverse();
+  if (!last) return;
+  const q = new URLSearchParams({
+    cal: last.cal, mass: last.m.toFixed(1), v0: last.v0,
+    K: last.K, drag: last.drag, nation: last.nation, fam: last.key, dist: 15
+  });
+  location.href = 'index.html?' + q.toString();
+});
+['rCal','rV0','rAp'].forEach(id => $(id).addEventListener('input', reverse));
+$('rFam').addEventListener('change', reverse);
+reverse();
+</script>
+</body>
+</html>

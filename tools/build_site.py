@@ -1,9 +1,8 @@
 # -*- coding: utf-8 -*-
-"""生成 World of Warships 火炮计算器（单文件 HTML）
+"""生成 World of Warships 火炮计算器（index.html + solver.html）
 
-注意：这是作者本地的工作流脚本。它读的是解析后的中间产物 CSV
-（out_wows/pen_raw.csv、dmg_raw.csv），那些 CSV 由 data/ 里两个 txt 解析得到。
-要复现：先写解析脚本生成 CSV，再把下面的 OUT / SITE 改成你的路径。
+这是作者本地的工作流脚本，读的是解析后的中间产物 CSV（out_wows/pen_raw.csv、dmg_raw.csv），
+那些 CSV 由 data/ 里两个 txt 解析得到。要复现：先写解析脚本生成 CSV，再把 OUT / SITE 改成你的路径。
 """
 import io, json, os
 import pandas as pd, numpy as np
@@ -46,7 +45,7 @@ for nm in want:
         name=nm, nation=r.nation, cal=int(round(r.cal_d)), mass=round(float(r["mass"]), 1),
         v0=int(r.v0), K=int(r.K), drag=round(float(r.drag), 3),
         ap=(int(r.ap) if pd.notna(r.ap) else None), he=(int(r.he) if pd.notna(r.he) else None),
-        fam=("panamBB" if nm in PANAM_BB else "standard"),
+        fam=("panamBB" if nm in PANAM_BB else ("germDyn" if r.nation == "德国" else "standard")),
         real=[round(float(r.p0), 1), round(float(r.p10), 1), round(float(r.p14), 1),
               round(float(r.p18), 1), round(float(r.p22), 1)]))
 
@@ -66,6 +65,19 @@ for nm, cal, v0, he, ap in PANAM_CR:
     presets.append(dict(name=nm, nation="泛美", cal=cal, mass=round(m, 1), v0=v0,
                         K=t["K"], drag=t["drag"], ap=ap, he=he, fam="panamCR",
                         real=None, est=True))
+
+EXTRA = [
+    # name, nation, cal, mass, v0, drag, K, ap, he
+    ("施瓦本 T11", "德国", 533, 2200.0, 820, 0.205, 2050, 23300, 6700),
+    ("塞德利茨 T11", "德国", 450, 1325.3, 831, 0.320, 2434, 14400, 5400),
+    ("洛林 T10", "德国", 380, 800.0, 820, 0.2763, 2434, 11600, None),
+    ("汉诺威 T11", "德国", 483, 1734.0, 810, 0.320, 2050, 17300, 5500),
+]
+for nm, nat, cal, m, v0, drag, K, ap, he in EXTRA:
+    if any(p["name"] == nm.split(" ")[0] for p in presets):
+        continue
+    presets.append(dict(name=nm, nation=nat, cal=cal, mass=m, v0=v0, K=K, drag=drag,
+                        ap=ap, he=he, fam="germDyn", real=None, est=True))
 
 TPL = r"""<!DOCTYPE html>
 <html lang="zh-CN">
@@ -131,6 +143,7 @@ footer{max-width:1180px;margin:0 auto;padding:0 20px 40px;color:#6e8299;font-siz
 <header>
   <h1>World of <span>Warships</span> 火炮计算器</h1>
   <div class="sub">638 门炮 · 631 艘船 · 纯数据拟合，误差 1.9%（穿深）/ 0.4%（AP 标伤）</div>
+  <div class="sub" style="margin-top:8px"><a href="solver.html" style="color:var(--accent);text-decoration:none">反推器：从标伤倒算弹重 →</a></div>
 </header>
 
 <div class="wrap">
@@ -168,6 +181,7 @@ footer{max-width:1180px;margin:0 auto;padding:0 20px 40px;color:#6e8299;font-siz
             <option value="old152">一战老巡洋 152（AP ×0.80）</option>
             <option value="germCA">德系重巡 203（AP ×1.15）</option>
             <option value="dutch128">荷兰 128（AP ×1.24）</option>
+            <option value="germDyn">德系（AP 随口径：150×1.28 → 406×1.02）</option>
           </select></div>
       </div>
       <div class="btns">
@@ -192,50 +206,6 @@ footer{max-width:1180px;margin:0 auto;padding:0 20px 40px;color:#6e8299;font-siz
       </div>
     </div>
 
-    <div class="card">
-      <h2>反推：从标伤倒算弹重</h2>
-      <div class="row">
-        <div><label>口径 (mm)</label><input id="rCal" type="number" value="203" step="1"></div>
-        <div><label>初速 (m/s)</label><input id="rV0" type="number" value="853" step="1"></div>
-      </div>
-      <label>AP 标伤</label>
-      <input id="rAp" type="number" value="4800" step="50">
-      <label>系别</label>
-      <select id="rFam">
-        <option value="美国|standard">美国</option>
-        <option value="日本|standard">日本</option>
-        <option value="英国|standard">英国</option>
-        <option value="德国|standard">德国</option>
-        <option value="苏联|standard">苏联</option>
-        <option value="法国|standard">法国</option>
-        <option value="意大利|standard">意大利</option>
-        <option value="泛亚|standard">泛亚</option>
-        <option value="荷兰|standard">荷兰</option>
-        <option value="欧洲|standard">欧洲</option>
-        <option value="西班牙|standard">西班牙</option>
-        <option value="英联邦|standard">英联邦</option>
-        <option value="泛美|standard">泛美（普通）</option>
-        <option value="泛美|panamCR" selected>泛美重巡（HE ×0.78）</option>
-        <option value="泛美|panamBB">泛美战列（AP ×0.90）</option>
-        <option value="德国|germCL">德系轻巡 150（AP ×1.20）</option>
-        <option value="德国|germCA">德系重巡 203（AP ×1.15）</option>
-        <option value="荷兰|dutch128">荷兰 128（AP ×1.24）</option>
-        <option value="其他|old152">一战老巡洋 152（AP ×0.80）</option>
-      </select>
-      <div class="btns">
-        <button class="primary" id="rBtn">反推弹重</button>
-        <button id="rApply">填入计算器</button>
-      </div>
-      <div class="res" style="margin-top:14px;grid-template-columns:1fr 1fr">
-        <div class="stat"><div class="k">反推弹重</div><div class="v" id="rMass">—<span class="u">kg</span></div><div class="note" id="rNote">—</div></div>
-        <div class="stat"><div class="k">同口径典型弹重</div><div class="v" id="rTyp">—<span class="u">kg</span></div><div class="note" id="rTypN">16585 · d^3.07</div></div>
-      </div>
-      <div class="hint">
-        只吃 <code>口径 + 初速 + AP 标伤 + 系别</code>（开发日志能给的全部），不需要硬度/风阻/穿深：<br>
-        <code>m = (D / (AP家族系数 · 46.647 · v^0.3432))^(1/0.4767)</code><br>
-        点「填入计算器」后弹重沿用反推值，硬度/风阻自动取同口径典型值，即可得到这条炮的穿深曲线。
-      </div>
-    </div>
     <div class="card">
       <h2>穿深 — 距离曲线</h2>
       <canvas id="chart"></canvas>
@@ -296,7 +266,11 @@ const PRESETS = __PRESETS__;
 const TYP = __TYP__;
 const NATION = __NATION__;
 const FAM = {standard:{ap:1,he:1}, panamCR:{ap:1.02,he:0.778}, panamBB:{ap:0.90,he:1},
-             germCL:{ap:1.20,he:1}, old152:{ap:0.80,he:1}, germCA:{ap:1.15,he:1}, dutch128:{ap:1.24,he:1}};
+             germCL:{ap:1.20,he:1}, old152:{ap:0.80,he:1}, germCA:{ap:1.15,he:1}, dutch128:{ap:1.24,he:1},
+             germDyn:{ap:'dyn',he:1}};
+// 德系 AP 加成随口径衰减：150mm ×1.28 → 406mm ×1.02 → 460+ ×1.01
+const germAp = cal => 1 + 0.28 * Math.exp(-(cal - 150) / 105);
+const famAp = (f, cal) => (f.ap === 'dyn' ? germAp(cal) : f.ap);
 
 const $ = id => document.getElementById(id);
 const pen0 = o => 1e-7 * Math.pow(o.mass, 0.69) * Math.pow(o.v0, 1.38) / Math.pow(o.cal/1000, 1.07) * o.K;
@@ -323,14 +297,16 @@ function render(){
   if (!(o.cal > 0 && o.mass > 0 && o.v0 > 0 && o.K > 0 && o.drag > 0)) return;
   const f = FAM[o.fam] || FAM.standard;
   const p0 = pen0(o), px = penAt(o, o.dist);
-  const ap = apRaw(o, f.ap), he = heRaw(o, o.nation, f.he), sap = sapRaw(o);
+  const fa = famAp(f, o.cal);
+  const ap = apRaw(o, fa), he = heRaw(o, o.nation, f.he), sap = sapRaw(o);
 
   $('oPen0').innerHTML = p0.toFixed(0) + '<span class="u">mm</span>';
   $('oPenX').innerHTML = px.toFixed(0) + '<span class="u">mm</span>';
   $('oPenXn').textContent = o.dist.toFixed(1) + ' km · 衰减 ' + (px/p0*100).toFixed(0) + '%';
 
   $('oAp').innerHTML = r50(ap).toLocaleString();
-  $('oApn').textContent = ap.toFixed(0) + ' → 取整 ' + r50(ap) + (f.ap !== 1 ? ' · 家族 ×' + f.ap : '');
+  $('oApn').textContent = ap.toFixed(0) + ' → 取整 ' + r50(ap) +
+    (fa !== 1 ? ' · 家族 ×' + fa.toFixed(2) + (f.ap === 'dyn' ? '（随口径）' : '') : '');
   $('oHe').innerHTML = r50(he).toLocaleString();
   $('oHen').textContent = he.toFixed(0) + ' → ' + r50(he) + ' · ' + o.nation +
     ' ×' + (NATION[o.nation]||1).toFixed(3) + (f.he !== 1 ? ' · 家族 ×' + f.he : '');
@@ -434,11 +410,150 @@ $('autoBtn').addEventListener('click', ()=>{ fillTypical(); curReal = null; sel.
 $('calcBtn').addEventListener('click', render);
 window.addEventListener('resize', ()=>draw(read()));
 
-// ---------------- 反推：口径 + 初速 + AP 标伤 + 系别 ----------------
+// ---------------- 从 solver.html 带参进来 ----------------
+(function fromQuery(){
+  const q = new URLSearchParams(location.search);
+  if (!q.has('mass')) return;
+  const set = (id, v) => { if (v !== null && v !== '') $(id).value = v; };
+  set('cal', q.get('cal')); set('mass', q.get('mass')); set('v0', q.get('v0'));
+  set('K', q.get('K')); set('drag', q.get('drag'));
+  set('nation', q.get('nation')); set('fam', q.get('fam'));
+  if (q.get('dist')) $('dist').value = q.get('dist');
+  sel.value = ''; curReal = null;
+})();
+
+render();
+</script>
+</body>
+</html>
+"""
+
+def build(TPL_STR, extra_js=""):
+    return (TPL_STR.replace("__PRESETS__", json.dumps(presets, ensure_ascii=False))
+                    .replace("__TYP__", json.dumps(TYP, ensure_ascii=False))
+                    .replace("__NATION__", json.dumps(NATION, ensure_ascii=False)))
+
+
+NATION = {"美国": 1.000, "日本": 1.156, "英国": 1.121, "泛亚": 1.018, "法国": 1.007,
+          "苏联": 1.006, "英联邦": 1.001, "泛美": 0.998, "欧洲": 0.995, "荷兰": 0.995,
+          "西班牙": 0.986, "意大利": 0.981, "德国": 0.825}
+
+html = build(TPL)
+io.open(os.path.join(SITE, "index.html"), "w", encoding="utf-8").write(html)
+css = html.split("<style>")[1].split("</style>")[0]
+
+SOLVER = r"""<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>反推器 · WoWS 火炮计算器</title>
+<style>__CSS__</style>
+</head>
+<body>
+<header>
+  <h1>反推器 <span>Solver</span></h1>
+  <div class="sub">开发日志只给「口径 + 初速 + 标伤」—— 弹重、硬度、风阻都能倒着算</div>
+  <div class="sub" style="margin-top:8px"><a href="index.html" style="color:var(--accent);text-decoration:none">← 回到计算器</a></div>
+</header>
+
+<div class="wrap" style="grid-template-columns:1fr 1fr;max-width:980px">
+  <div class="card">
+    <h2>输入</h2>
+    <div class="row">
+      <div><label>口径 (mm)</label><input id="rCal" type="number" value="203" step="1"></div>
+      <div><label>初速 (m/s)</label><input id="rV0" type="number" value="853" step="1"></div>
+    </div>
+    <label>AP 标伤</label>
+    <input id="rAp" type="number" value="4800" step="50">
+    <label>系别</label>
+    <select id="rFam">
+      <option value="美国|standard">美国</option>
+      <option value="日本|standard">日本</option>
+      <option value="英国|standard">英国</option>
+      <option value="德国|germDyn">德国（AP 随口径）</option>
+      <option value="苏联|standard">苏联</option>
+      <option value="法国|standard">法国</option>
+      <option value="意大利|standard">意大利</option>
+      <option value="泛亚|standard">泛亚</option>
+      <option value="荷兰|standard">荷兰</option>
+      <option value="欧洲|standard">欧洲</option>
+      <option value="西班牙|standard">西班牙</option>
+      <option value="英联邦|standard">英联邦</option>
+      <option value="泛美|standard">泛美（普通）</option>
+      <option value="泛美|panamCR" selected>泛美重巡（HE ×0.78）</option>
+      <option value="泛美|panamBB">泛美战列（AP ×0.90）</option>
+      <option value="德国|germCL">德系轻巡 150（AP ×1.20）</option>
+      <option value="德国|germCA">德系重巡 203（AP ×1.15）</option>
+      <option value="荷兰|dutch128">荷兰 128（AP ×1.24）</option>
+      <option value="其他|old152">一战老巡洋 152（AP ×0.80）</option>
+    </select>
+    <div class="btns"><button class="primary" id="rBtn">反推弹重</button>
+      <button id="rGo">在计算器中打开 →</button></div>
+    <div class="hint">
+      只吃 <code>口径 + 初速 + AP 标伤 + 系别</code>，不需要硬度 / 风阻 / 穿深：<br>
+      <code>m = (D / (AP家族系数 · 46.647 · v^0.3432))^(1/0.4767)</code><br>
+      「在计算器中打开」会把反推弹重连同同口径典型硬度/风阻一起带进计算器，直接出穿深曲线。
+    </div>
+  </div>
+
+  <div>
+    <div class="card">
+      <h2>结果</h2>
+      <div class="res" style="grid-template-columns:1fr 1fr">
+        <div class="stat"><div class="k">反推弹重</div><div class="v" id="rMass">—<span class="u">kg</span></div><div class="note" id="rNote">—</div></div>
+        <div class="stat"><div class="k">同口径典型弹重</div><div class="v" id="rTyp">—<span class="u">kg</span></div><div class="note" id="rTypN">16585 · d^3.07</div></div>
+      </div>
+      <div class="res" style="margin-top:12px;grid-template-columns:1fr 1fr">
+        <div class="stat he"><div class="k">HE 参考标伤</div><div class="v" id="rHe">—</div><div class="note" id="rHen">按系别系数估算</div></div>
+        <div class="stat ap"><div class="k">AP 复核</div><div class="v" id="rAp2">—</div><div class="note" id="rAp2n">代回公式应等于输入</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>家族 / 系别系数</h2>
+      <table>
+        <thead><tr><th>系别 / 家族</th><th>AP</th><th>HE</th></tr></thead>
+        <tbody>
+          <tr><td>标准</td><td>×1.00</td><td>×1.00</td></tr>
+          <tr><td>泛美重巡</td><td>×1.02</td><td><span class="warn">×0.78</span></td></tr>
+          <tr><td>泛美战列</td><td><span class="warn">×0.90</span></td><td>×1.00</td></tr>
+          <tr><td>德系（随口径）</td><td>150mm ×1.28 → 406mm ×1.02</td><td>×1.00</td></tr>
+          <tr><td>德系轻巡 150</td><td>×1.20</td><td>×1.00</td></tr>
+          <tr><td>一战老巡洋 152</td><td>×0.80</td><td>×1.00</td></tr>
+          <tr><td>国别（HE）</td><td>—</td><td>德 0.825 · 日 1.156 · 英 1.121</td></tr>
+        </tbody>
+      </table>
+      <div class="hint">HE 参考 = 13.605 · cal^1.0049 × 国别 × 家族。用它可以直接对照开发日志给的 HE 数值。</div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  反推是把标伤公式 <code>D = 46.647 · m^0.4767 · v^0.3432</code> 对 m 求反解；
+  弹重、口径、初速三者构成一个闭式，不需要穿深数据。
+</footer>
+
+<script>
+const TYP = __TYP__;
+const NATION = __NATION__;
+const FAM = {standard:{ap:1,he:1}, panamCR:{ap:1.02,he:0.778}, panamBB:{ap:0.90,he:1},
+             germCL:{ap:1.20,he:1}, old152:{ap:0.80,he:1}, germCA:{ap:1.15,he:1},
+             dutch128:{ap:1.24,he:1}, germDyn:{ap:'dyn',he:1}};
+const germAp = cal => 1 + 0.28 * Math.exp(-(cal - 150) / 105);
+const famAp = (f, cal) => (f.ap === 'dyn' ? germAp(cal) : f.ap);
+const $ = id => document.getElementById(id);
+const massTyp = cal => 16584.774 * Math.pow(cal / 1000, 3.07);
+const typOf = cal => TYP.find(t => cal <= t.max) || TYP[TYP.length-1];
+const r50 = v => Math.round(v / 50) * 50;
+const heRaw = (o, nat, f) => 13.6048 * Math.pow(o.cal, 1.0049) * (NATION[nat] || 1) * (f || 1);
+
 function famOf(){
   const v = $('rFam').value.split('|');
   return {nation: v[0], key: v[1], f: FAM[v[1]] || FAM.standard};
 }
+
+let last = null;
 
 function reverse(){
   const cal = +$('rCal').value, v0 = +$('rV0').value, D = +$('rAp').value;
@@ -447,50 +562,51 @@ function reverse(){
   $('rTyp').innerHTML = t.toFixed(1) + '<span class="u">kg</span>';
   if (!(cal > 0 && v0 > 0 && D > 0)){
     $('rMass').innerHTML = '—'; $('rNote').textContent = '填口径 / 初速 / 标伤';
-    return null;
+    last = null; return;
   }
-  const m = Math.pow(D / (f.ap * 46.6468 * Math.pow(v0, 0.3432)), 1 / 0.4767);
+  const fa = famAp(f, cal);
+  const m = Math.pow(D / (fa * 46.6468 * Math.pow(v0, 0.3432)), 1 / 0.4767);
   const ratio = m / t;
   const tag = ratio > 1.3 ? '超重弹 +' + ((ratio-1)*100).toFixed(0) + '%'
             : ratio < 0.72 ? '轻弹 ' + ((ratio-1)*100).toFixed(0) + '%'
             : '正常范围';
-  const heRef = heRaw({cal}, nation, f.he);
   $('rMass').innerHTML = m.toFixed(1) + '<span class="u">kg</span>';
   $('rNote').textContent = '×' + ratio.toFixed(2) + ' · ' + tag +
-    (f.ap !== 1 ? ' · AP×' + f.ap : '') + ' · HE 参考 ' + r50(heRef);
+    (fa !== 1 ? ' · AP×' + fa.toFixed(2) : '');
   $('rTypN').textContent = '×' + ratio.toFixed(2) + ' · 16585·d^3.07';
-  return {m, nation, key};
+
+  const he = heRaw({cal}, nation, f.he);
+  $('rHe').innerHTML = r50(he).toLocaleString();
+  $('rHen').textContent = nation + ' ×' + (NATION[nation]||1).toFixed(3) +
+    (f.he !== 1 ? ' · 家族 ×' + f.he : '');
+  const apc = 46.6468 * Math.pow(m, 0.4767) * Math.pow(v0, 0.3432) * fa;
+  $('rAp2').innerHTML = r50(apc).toLocaleString();
+  $('rAp2n').textContent = '输入 ' + D.toLocaleString() + ' → 取整 ' + r50(apc).toLocaleString();
+
+  const ty = typOf(cal);
+  last = {cal, v0, m, K: ty.K, drag: ty.drag, nation, key};
 }
 
 $('rBtn').addEventListener('click', reverse);
-$('rApply').addEventListener('click', ()=>{
-  const r = reverse();
-  if (!r) return;
-  const cal = +$('rCal').value, v0 = +$('rV0').value, t = typOf(cal);
-  $('cal').value = cal; $('mass').value = r.m.toFixed(1); $('v0').value = v0;
-  $('K').value = t.K; $('drag').value = t.drag;
-  $('nation').value = r.nation; $('fam').value = r.key;
-  sel.value = ''; curReal = null;
-  render();
-  window.scrollTo({top: 0, behavior: 'smooth'});
+$('rGo').addEventListener('click', ()=>{
+  reverse();
+  if (!last) return;
+  const q = new URLSearchParams({
+    cal: last.cal, mass: last.m.toFixed(1), v0: last.v0,
+    K: last.K, drag: last.drag, nation: last.nation, fam: last.key, dist: 15
+  });
+  location.href = 'index.html?' + q.toString();
 });
-['rCal','rV0','rAp','rFam'].forEach(id => $(id).addEventListener('input', reverse));
+['rCal','rV0','rAp'].forEach(id => $(id).addEventListener('input', reverse));
 $('rFam').addEventListener('change', reverse);
 reverse();
-
-render();
 </script>
 </body>
 </html>
 """
 
-html = (TPL.replace("__PRESETS__", json.dumps(presets, ensure_ascii=False))
-           .replace("__TYP__", json.dumps(TYP, ensure_ascii=False))
-           .replace("__NATION__", json.dumps({
-               "美国": 1.000, "日本": 1.156, "英国": 1.121, "泛亚": 1.018, "法国": 1.007,
-               "苏联": 1.006, "英联邦": 1.001, "泛美": 0.998, "欧洲": 0.995, "荷兰": 0.995,
-               "西班牙": 0.986, "意大利": 0.981, "德国": 0.825}, ensure_ascii=False)))
-
-io.open(os.path.join(SITE, "index.html"), "w", encoding="utf-8").write(html)
-print("wrote index.html", len(html), "chars,", len(presets), "presets",
-      "(%d estimated)" % sum(1 for p in presets if p.get("est")))
+solver = (SOLVER.replace("__CSS__", css)
+                .replace("__TYP__", json.dumps(TYP, ensure_ascii=False))
+                .replace("__NATION__", json.dumps(NATION, ensure_ascii=False)))
+io.open(os.path.join(SITE, "solver.html"), "w", encoding="utf-8").write(solver)
+print("wrote index.html %d chars, solver.html %d chars, %d presets" % (len(html), len(solver), len(presets)))
