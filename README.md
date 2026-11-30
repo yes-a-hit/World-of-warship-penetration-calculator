@@ -3,7 +3,7 @@
 > 由 638 门炮、697 艘船的实测数据（出膛/10/14/18/22 km 穿深、落弹时间、弹重、口径、风阻、初速、硬度、三弹种标伤）反推的估算器。
 > 纯数据拟合，没有参考任何游戏代码或解包文件。纯图一乐。
 
-**在线版**：把本仓库推到 GitHub Pages 即可（见下）。
+**在线版**：<https://yes-a-hit.github.io/World-of-warship-penetration-calculator/>
 
 ---
 
@@ -103,13 +103,15 @@ solver.html    反推器：从标伤倒算弹重
 preview.png    页面截图
 docs/report.md 完整分析报告（公式推导、族比较、误差、特例）
 docs/formula.py 可调用的 Python 实现 + 反推函数
-docs/figs/     七张图（穿深-距离、预测 vs 实测、c 坍缩、怪弹、泛美特例…）
+docs/figs/     八张图（穿深-距离、预测 vs 实测、c 坍缩、怪弹、泛美特例、德系曲线…）
 data/          原始数据（638 门炮 / 697 艘船）
-tools/build_site.py  生成 index.html 的工作流脚本（路径需按本地情况改）
+tools/build_site.py  生成三个 HTML 的工作流脚本（路径需按本地情况改）
 ```
 
-开启 GitHub Pages：仓库 **Settings → Pages → Source = Deploy from a branch → main / (root)**，
-之后访问 `https://yes-a-hit.github.io/World-of-warship-penetration-calculator/`。
+**部署**：`.github/workflows/pages.yml` 在 push 到 main 时用 Actions 把仓库根目录发布到 Pages
+（`configure-pages` → `upload-pages-artifact` → `deploy-pages`），改完推上去等半分钟即可。
+
+线上地址：<https://yes-a-hit.github.io/World-of-warship-penetration-calculator/>
 
 纯静态、零依赖、零构建：三个 HTML 直接就能打开。也能丢到任何静态托管（Vercel / Netlify / Cloudflare Pages / 自己 nginx）。
 
