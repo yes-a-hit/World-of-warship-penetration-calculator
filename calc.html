@@ -151,12 +151,20 @@ footer{max-width:1180px;margin:0 auto;padding:0 20px 40px;color:#6e8299;font-siz
         任意距离 <b>pen(x) = pen₀ / (1 + c·x)^1.38</b><br>
         落弹时间 <b>t(x) = (x + c·x²/2) / v · 1000</b><br>
         AP 标伤 <b>D = 46.647 · m^0.4767 · v^0.3432 × 家族</b> → 取整到 50<br>
-        HE 标伤 <b>D = 13.605 · cal^1.0049 × 国别 × 家族</b><br>
+        HE 标伤 <b>D = 13.605 · cal^1.0049 × 国别 × 家族</b>
+          <span style="color:#f0a860">⚠ 手工填写，上式只是同口径平均</span><br>
         SAP 标伤 <b>D = 2.676 · cal^1.4211</b>　—— 自己一套口径律，不是 AP×常数
       </div>
       <div class="hint" style="margin-top:12px">
         <b>家族修正来自残差中位数：</b>泛美重巡 HE ×0.778（7 艘新船全是这个数，范围 0.766–0.778）、
         泛美战列 AP ×0.90、德系轻巡 150 AP ×1.20、一战老巡洋 152 AP ×0.80、德系重巡 203 AP ×1.15、荷兰 128 AP ×1.24。
+      </div>
+      <div class="hint" style="margin-top:12px">
+        <b style="color:#f0a860">同一门炮，HE 也能不一样：</b>
+        高粱 150mm（41kg / 930 m/s）HE 2,350，同款炮的淀 2,850（+21%）；
+        457mm 里 普鲁士 5,450、佛蒙特 6,450、雷神 8,200（+50%）。
+        626 条 HE 数据里，同口径相对中位的散布是 <b>+18.9% / −10.3%</b>。
+        所以 HE 那一栏只能当「这个口径大概值多少」，不是能反推的物理量。
       </div>
       <div class="hint" style="margin-top:12px">
         <b>为什么 SAP 不能写成 AP×1.15：</b>同舰实测的 SAP/AP 比在口径上不是常数，还非单调 ——
@@ -228,7 +236,8 @@ function render(){
     (fa !== 1 ? ' · 家族 ×' + fa.toFixed(2) + (f.ap === 'dyn' ? '（随口径）' : '') : '');
   $('oHe').innerHTML = r50(he).toLocaleString();
   $('oHen').textContent = he.toFixed(0) + ' → ' + r50(he) + ' · ' + o.nation +
-    ' ×' + (NATION[o.nation]||1).toFixed(3) + (f.he !== 1 ? ' · 家族 ×' + f.he : '');
+    ' ×' + (NATION[o.nation]||1).toFixed(3) + (f.he !== 1 ? ' · 家族 ×' + f.he : '') +
+    ' · 参考 ' + Math.round(r50(he) * 0.85 / 50) * 50 + '–' + Math.round(r50(he) * 1.15 / 50) * 50;
   $('oSap').innerHTML = r50(sap).toLocaleString();
   $('oSapn').textContent = 'SAP/AP = ' + (sap / apRaw(o, 1)).toFixed(2) +
     (sap / apRaw(o, 1) < 0.99 ? '（SAP 反而更低）' : '');

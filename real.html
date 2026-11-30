@@ -96,7 +96,9 @@ footer{max-width:1180px;margin:0 auto;padding:0 20px 40px;color:#6e8299;font-siz
     <div class="card" style="border-color:#3c6f9b">
       <h2>反推：输入实测穿深</h2>
       <div class="hint" style="margin:0 0 10px;font-size:12.5px">
-        给「口径 / 弹重 / 初速」和若干「距离–垂直穿深」，反解 K 与风阻。留空的点会被跳过。
+        给「口径 / 弹重 / 初速」和若干「距离–垂直穿深」，反解 K 与风阻。留空的点会被跳过。<br>
+        <span style="color:#f0a860">⚠ 目前只对<b>坦克炮</b>（平射、3 km 内）验证过。
+        舰炮的大口径、远距离落角、以及曲线弹道，这套两参数拟合不适用。</span>
       </div>
       <div class="rows">
         <div><div class="k" style="font-size:11.5px;color:var(--dim);margin-bottom:4px">口径 (mm)</div><input id="fCal" value="122"></div>
@@ -174,7 +176,8 @@ footer{max-width:1180px;margin:0 auto;padding:0 20px 40px;color:#6e8299;font-siz
 
 <footer>
   口径、弹重、初速取历史值（122mm、25.0 kg、781 m/s）；K 与风阻由射表反解，不做人工微调。
-  三发弹的 K 落在 1954–2368，和 WoWS 数据（1350–3400）同一量级；风阻 0.27–0.48，也对得上舰炮的 0.20–0.58。
+  三发弹的 K 落在 1954–2368，和 WoWS 数据（1350–3400）同一量级；风阻 0.27–0.48，也对得上舰炮的 0.20–0.58。<br>
+  <b>适用范围：只限坦克炮</b>（直射、平弹道、3 km 内）。舰炮的远距离落角与曲线弹道不在这个模型的验证范围内。
 </footer>
 
 <script>

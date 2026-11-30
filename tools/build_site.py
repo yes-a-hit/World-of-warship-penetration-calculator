@@ -228,12 +228,20 @@ footer{max-width:1180px;margin:0 auto;padding:0 20px 40px;color:#6e8299;font-siz
         任意距离 <b>pen(x) = pen₀ / (1 + c·x)^1.38</b><br>
         落弹时间 <b>t(x) = (x + c·x²/2) / v · 1000</b><br>
         AP 标伤 <b>D = 46.647 · m^0.4767 · v^0.3432 × 家族</b> → 取整到 50<br>
-        HE 标伤 <b>D = 13.605 · cal^1.0049 × 国别 × 家族</b><br>
+        HE 标伤 <b>D = 13.605 · cal^1.0049 × 国别 × 家族</b>
+          <span style="color:#f0a860">⚠ 手工填写，上式只是同口径平均</span><br>
         SAP 标伤 <b>D = 2.676 · cal^1.4211</b>　—— 自己一套口径律，不是 AP×常数
       </div>
       <div class="hint" style="margin-top:12px">
         <b>家族修正来自残差中位数：</b>泛美重巡 HE ×0.778（7 艘新船全是这个数，范围 0.766–0.778）、
         泛美战列 AP ×0.90、德系轻巡 150 AP ×1.20、一战老巡洋 152 AP ×0.80、德系重巡 203 AP ×1.15、荷兰 128 AP ×1.24。
+      </div>
+      <div class="hint" style="margin-top:12px">
+        <b style="color:#f0a860">同一门炮，HE 也能不一样：</b>
+        高粱 150mm（41kg / 930 m/s）HE 2,350，同款炮的淀 2,850（+21%）；
+        457mm 里 普鲁士 5,450、佛蒙特 6,450、雷神 8,200（+50%）。
+        626 条 HE 数据里，同口径相对中位的散布是 <b>+18.9% / −10.3%</b>。
+        所以 HE 那一栏只能当「这个口径大概值多少」，不是能反推的物理量。
       </div>
       <div class="hint" style="margin-top:12px">
         <b>为什么 SAP 不能写成 AP×1.15：</b>同舰实测的 SAP/AP 比在口径上不是常数，还非单调 ——
@@ -305,7 +313,8 @@ function render(){
     (fa !== 1 ? ' · 家族 ×' + fa.toFixed(2) + (f.ap === 'dyn' ? '（随口径）' : '') : '');
   $('oHe').innerHTML = r50(he).toLocaleString();
   $('oHen').textContent = he.toFixed(0) + ' → ' + r50(he) + ' · ' + o.nation +
-    ' ×' + (NATION[o.nation]||1).toFixed(3) + (f.he !== 1 ? ' · 家族 ×' + f.he : '');
+    ' ×' + (NATION[o.nation]||1).toFixed(3) + (f.he !== 1 ? ' · 家族 ×' + f.he : '') +
+    ' · 参考 ' + Math.round(r50(he) * 0.85 / 50) * 50 + '–' + Math.round(r50(he) * 1.15 / 50) * 50;
   $('oSap').innerHTML = r50(sap).toLocaleString();
   $('oSapn').textContent = 'SAP/AP = ' + (sap / apRaw(o, 1)).toFixed(2) +
     (sap / apRaw(o, 1) < 0.99 ? '（SAP 反而更低）' : '');
@@ -686,7 +695,7 @@ a.big .go{position:absolute;right:20px;bottom:16px;color:var(--accent);font-size
   <div class="facts">
     <div class="fact"><b>AP 跟的不是口径</b>
       口径、弹重、初速一起回归，口径项系数是 −0.02 ≈ 0：AP 标伤 <code>46.647·m^0.4767·v^0.3432</code>，因为 <code>m ∝ d^3.07</code>，口径早就藏在弹重里。</div>
-    <div class="fact"><b>HE 恰好相反</b>
+    <div class="fact"><b>HE 是手填的</b>
       加弹重、初速毫无改善，HE 是装药逻辑：<code>13.605·cal^1.0049 × 国别</code>（德国 0.825、日本 1.156）。</div>
     <div class="fact"><b>SAP 不是 AP 的倍数</b>
       同舰 SAP/AP 在 305mm 只有 0.97、381mm 恰好 1.00、152mm 能到 1.28 —— 它自己一套口径律 <code>2.676·cal^1.4211</code>。</div>
@@ -778,7 +787,9 @@ REAL_TPL = r"""<!DOCTYPE html>
     <div class="card" style="border-color:#3c6f9b">
       <h2>反推：输入实测穿深</h2>
       <div class="hint" style="margin:0 0 10px;font-size:12.5px">
-        给「口径 / 弹重 / 初速」和若干「距离–垂直穿深」，反解 K 与风阻。留空的点会被跳过。
+        给「口径 / 弹重 / 初速」和若干「距离–垂直穿深」，反解 K 与风阻。留空的点会被跳过。<br>
+        <span style="color:#f0a860">⚠ 目前只对<b>坦克炮</b>（平射、3 km 内）验证过。
+        舰炮的大口径、远距离落角、以及曲线弹道，这套两参数拟合不适用。</span>
       </div>
       <div class="rows">
         <div><div class="k" style="font-size:11.5px;color:var(--dim);margin-bottom:4px">口径 (mm)</div><input id="fCal" value="122"></div>
@@ -856,7 +867,8 @@ REAL_TPL = r"""<!DOCTYPE html>
 
 <footer>
   口径、弹重、初速取历史值（122mm、25.0 kg、781 m/s）；K 与风阻由射表反解，不做人工微调。
-  三发弹的 K 落在 1954–2368，和 WoWS 数据（1350–3400）同一量级；风阻 0.27–0.48，也对得上舰炮的 0.20–0.58。
+  三发弹的 K 落在 1954–2368，和 WoWS 数据（1350–3400）同一量级；风阻 0.27–0.48，也对得上舰炮的 0.20–0.58。<br>
+  <b>适用范围：只限坦克炮</b>（直射、平弹道、3 km 内）。舰炮的远距离落角与曲线弹道不在这个模型的验证范围内。
 </footer>
 
 <script>
