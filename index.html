@@ -65,8 +65,8 @@ footer{max-width:1180px;margin:0 auto;padding:0 20px 40px;color:#6e8299;font-siz
 .stats div{text-align:center}
 .stats b{display:block;font-size:26px;color:var(--txt);font-variant-numeric:tabular-nums}
 .stats span{font-size:12px;color:var(--dim);letter-spacing:.12em}
-.nav{max-width:980px;margin:26px auto 0;padding:0 20px;display:grid;grid-template-columns:1fr 1fr;gap:18px}
-@media(max-width:760px){.nav{grid-template-columns:1fr}}
+.nav{max-width:980px;margin:26px auto 0;padding:0 20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
+
 a.big{display:block;text-decoration:none;color:inherit;background:linear-gradient(180deg,rgba(34,52,78,.75),rgba(16,26,42,.95));
   border:1px solid var(--line);border-radius:16px;padding:26px 24px;transition:.18s;position:relative;overflow:hidden}
 a.big:hover{border-color:#3c86bd;transform:translateY(-3px);box-shadow:0 18px 40px rgba(0,0,0,.4)}
@@ -115,6 +115,12 @@ a.big .go{position:absolute;right:20px;bottom:16px;color:var(--accent);font-size
     <p>开发日志只给「口径 + 初速 + 标伤」时，用它倒算弹重，再一键带进计算器出曲线。</p>
     <span class="go">打开 →</span>
   </a>
+  <a class="big" href="real.html">
+    <div class="tag">REAL BALLISTICS</div>
+    <h3>现实射表</h3>
+    <p>同一套式子去拟合真实坦克炮射表：D-25T 的 BR-471 系列、88mm PzGr 39/43，五发弹全部 &lt;0.8%。</p>
+    <span class="go">打开 →</span>
+  </a>
 </div>
 
 <div class="sec">
@@ -142,6 +148,7 @@ a.big .go{position:absolute;right:20px;bottom:16px;color:var(--accent);font-size
     <a href="docs/figs/fig6_weird_shells.png"><img src="docs/figs/fig6_weird_shells.png" alt=""><span>口径式 vs 弹重式：同一批「怪弹」的误差</span></a>
     <a href="docs/figs/fig7_panamax.png"><img src="docs/figs/fig7_panamax.png" alt=""><span>泛美战列 AP：四舰 −10%，两舰不受影响</span></a>
     <a href="docs/figs/fig8_german_ap.png"><img src="docs/figs/fig8_german_ap.png" alt=""><span>德系 AP 加成随口径衰减</span></a>
+    <a href="docs/figs/fig9_real_tables.png"><img src="docs/figs/fig9_real_tables.png" alt=""><span>同一套式子拟合现实坦克炮射表（5 发弹 &lt;0.8%）</span></a>
   </div>
 </div>
 

@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>现实射表 · WoWS 火炮计算器</title>
+<style>
+:root{
+  --bg:#0a111d; --card:#121d2e; --line:#1e2c42;
+  --txt:#e8eef7; --dim:#8fa3bd; --accent:#4ea8de; --accent2:#f4a261;
+  --red:#e05c4b; --green:#48b07a;
+}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1200px 600px at 50% -10%,#16283f 0%,var(--bg) 60%);
+  color:var(--txt);font:15px/1.6 "Segoe UI","Microsoft YaHei",system-ui,sans-serif;min-height:100vh}
+header{padding:38px 24px 10px;text-align:center}
+h1{margin:0;font-size:clamp(24px,3.4vw,38px);letter-spacing:.06em;font-weight:700}
+h1 span{color:var(--accent)}
+.sub{color:var(--dim);font-size:13px;margin-top:8px;letter-spacing:.08em}
+.wrap{max-width:1180px;margin:0 auto;padding:18px 20px 60px;display:grid;
+  grid-template-columns:380px 1fr;gap:18px;align-items:start}
+@media(max-width:900px){.wrap{grid-template-columns:1fr}}
+.card{background:linear-gradient(180deg,rgba(30,44,66,.55),rgba(18,29,46,.9));
+  border:1px solid var(--line);border-radius:14px;padding:18px 18px 20px;margin-bottom:18px;
+  box-shadow:0 10px 30px rgba(0,0,0,.28)}
+.card h2{margin:0 0 14px;font-size:13px;letter-spacing:.16em;color:var(--dim);font-weight:600;text-transform:uppercase}
+label{display:block;font-size:12.5px;color:var(--dim);margin:12px 0 5px;letter-spacing:.04em}
+input,select{width:100%;background:#0a1421;border:1px solid var(--line);color:var(--txt);
+  border-radius:9px;padding:9px 11px;font-size:15px;font-variant-numeric:tabular-nums;outline:none}
+input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(78,168,222,.15)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hint{font-size:11.5px;color:#6e8299;margin-top:6px;line-height:1.75}
+.btns{display:flex;gap:10px;margin-top:16px}
+button{flex:1;background:#16283f;color:var(--txt);border:1px solid var(--line);border-radius:9px;
+  padding:10px;font-size:14px;cursor:pointer;transition:.15s}
+button:hover{border-color:var(--accent);color:var(--accent)}
+button.primary{background:linear-gradient(180deg,#2f6f9e,#1f4d70);border-color:#3c86bd}
+button.primary:hover{color:#fff;border-color:#5aa8e0}
+.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.stat{background:#0c1724;border:1px solid var(--line);border-radius:11px;padding:13px 14px}
+.stat .k{font-size:11.5px;color:var(--dim);letter-spacing:.08em}
+.stat .v{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:3px}
+.stat .u{font-size:12px;color:var(--dim);font-weight:400;margin-left:3px}
+.stat .note{font-size:11.5px;color:#6e8299;margin-top:2px;line-height:1.45}
+.stat.ap .v{color:var(--red)} .stat.he .v{color:var(--accent2)} .stat.pen .v{color:var(--accent)}
+canvas{width:100%;height:340px;display:block}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:12.5px;color:var(--dim);margin-top:10px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+table{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left;color:var(--dim)}
+th{color:var(--dim);font-weight:500;font-size:12px;letter-spacing:.05em}
+code{background:#0a1421;border:1px solid var(--line);border-radius:5px;padding:1px 6px;font-size:12.5px;color:#a9c7e6}
+.formula{font-family:ui-monospace,Consolas,monospace;font-size:13px;color:#a9c7e6;line-height:2}
+.formula b{color:var(--accent2);font-weight:600}
+footer{max-width:1180px;margin:0 auto;padding:0 20px 40px;color:#6e8299;font-size:12px;line-height:1.9}
+.warn{color:var(--accent2)}
+
+.pick{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.pick button{flex:0 0 auto;padding:8px 14px;font-size:13.5px}
+.pick button.on{background:linear-gradient(180deg,#2f6f9e,#1f4d70);border-color:#3c86bd;color:#fff}
+</style>
+</head>
+<body>
+<header>
+  <h1>同一套式子，去拟合 <span>现实射表</span></h1>
+  <div class="sub">只调 K 与风阻两个参数 —— 五发真实弹，全部 &lt; 0.8%</div>
+  <div class="sub" style="margin-top:8px">
+    <a href="index.html" style="color:var(--dim);text-decoration:none">← 首页</a>　·　
+    <a href="calc.html" style="color:var(--dim);text-decoration:none">计算器</a>　·　
+    <a href="solver.html" style="color:var(--accent);text-decoration:none">反推器</a>
+  </div>
+</header>
+
+<div class="wrap" style="grid-template-columns:340px 1fr;max-width:1180px">
+  <div>
+    <div class="card">
+      <h2>选一发弹</h2>
+      <div class="pick" id="pick"></div>
+      <div class="res" style="margin-top:16px;grid-template-columns:1fr 1fr">
+        <div class="stat"><div class="k">硬度 K</div><div class="v" id="oK">—</div><div class="note">拟合值</div></div>
+        <div class="stat"><div class="k">风阻</div><div class="v" id="oDrag">—</div><div class="note">拟合值</div></div>
+      </div>
+      <div class="res" style="margin-top:12px;grid-template-columns:1fr 1fr">
+        <div class="stat pen"><div class="k">MAPE</div><div class="v" id="oMape">—</div><div class="note">6 个距离平均</div></div>
+        <div class="stat"><div class="k">最大单点误差</div><div class="v" id="oMax">—</div><div class="note">最差那一个</div></div>
+      </div>
+      <div class="hint" id="oInfo"></div>
+    </div>
+
+    <div class="card">
+      <h2>为什么能对上</h2>
+      <div class="hint" style="font-size:12.5px">
+        从 638 门舰炮反推出来的式子：<br>
+        <code>pen₀ = 1e-7·m^0.69·v^1.38/d^1.07·K</code><br>
+        而 1870 年代德马尔（de Marre）的经验式是<br>
+        <code>b ∝ m^0.5·v^1.4/d^1.1</code><br>
+        指数几乎是同一组：v 1.38 vs 1.4、d −1.07 vs −1.1，只有弹重项更陡（0.69 vs 0.5）。
+        换句话说，这套「游戏公式」本来就是德马尔式的现代复刻 —— 所以它天生就能算真实钢板。
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="card">
+      <h2>穿深 — 距离</h2>
+      <canvas id="chart"></canvas>
+      <div class="legend">
+        <span><i style="background:#4ea8de"></i>模型曲线</span>
+        <span><i style="background:#f4a261"></i>射表实测点</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>逐点对照</h2>
+      <table id="tbl">
+        <thead><tr><th>距离 (m)</th><th>10</th><th>100</th><th>500</th><th>1000</th><th>1500</th><th>2000</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div class="hint" style="margin-top:10px">射表数值取自公开弹药表（10 / 100 / 500 / 1000 / 1500 / 2000 m，垂直穿深）。</div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  口径与弹重是历史实际值，初速取自对应火炮的标称初速；K 与风阻由射表反解，不做任何人工微调。
+  五发弹的拟合参数都落在 WoWS 数据的同一量级里（K 1885–2595、风阻 0.20–0.41），这也是这套式子不是「凑出来的」的证据。
+</footer>
+
+<script>
+const SHELLS = [{"name": "BR-471 (APHE, D-25T)", "cal": 122, "mass": 25.0, "v0": 781, "K": 2405, "drag": 0.414, "table": [205.0, 201.0, 182.0, 161.0, 143.0, 126.0], "pred": [206.0, 200.9, 180.8, 160.0, 143.1, 129.0], "mape": 0.71, "maxerr": 2.41}, {"name": "BR-471B (APHEBC, D-25T)", "cal": 122, "mass": 25.0, "v0": 795, "K": 2340, "drag": 0.258, "table": [205.0, 203.0, 192.0, 178.0, 166.0, 155.0], "pred": [205.7, 202.9, 191.0, 177.8, 166.1, 155.7], "mape": 0.25, "maxerr": 0.51}, {"name": "BR-471D (APCBC, D-25T)", "cal": 122, "mass": 25.0, "v0": 800, "K": 2595, "drag": 0.258, "table": [230.0, 227.0, 215.0, 200.0, 186.0, 173.0], "pred": [230.1, 226.9, 213.7, 198.9, 185.8, 174.1], "mape": 0.33, "maxerr": 0.66}, {"name": "PzGr 39/43 (APCBC, KwK43)", "cal": 88, "mass": 10.16, "v0": 1000, "K": 2580, "drag": 0.196, "table": [237.0, 234.0, 222.0, 207.0, 193.0, 180.0], "pred": [237.2, 234.0, 220.8, 206.0, 192.9, 181.1], "mape": 0.3, "maxerr": 0.6}, {"name": "PzGr 39 (APCBC, KwK36)", "cal": 88, "mass": 10.16, "v0": 773, "K": 1885, "drag": 0.262, "table": [120.0, 119.0, 110.0, 100.0, 91.0, 83.0], "pred": [121.4, 119.1, 109.7, 99.6, 91.0, 83.6], "mape": 0.45, "maxerr": 1.17}];
+const XS = [0.010, 0.100, 0.500, 1.000, 1.500, 2.000];
+const $ = id => document.getElementById(id);
+let cur = 0;
+
+const pen0 = s => 1e-7 * Math.pow(s.mass, 0.69) * Math.pow(s.v0, 1.38) / Math.pow(s.cal/1000, 1.07) * s.K;
+const cOf = s => 6582 * Math.pow(s.drag * Math.pow(s.cal/1000, 2) / s.mass, 1.25);
+const penAt = (s, x) => pen0(s) / Math.pow(1 + cOf(s) * x, 1.38);
+
+function pick(){
+  const box = $('pick');
+  box.innerHTML = '';
+  SHELLS.forEach((s, i) => {
+    const b = document.createElement('button');
+    b.textContent = s.name.split(' (')[0];
+    b.className = i === cur ? 'on' : '';
+    b.onclick = () => { cur = i; render(); };
+    box.appendChild(b);
+  });
+  render();
+}
+
+function render(){
+  const s = SHELLS[cur];
+  $('oK').textContent = s.K;
+  $('oDrag').textContent = s.drag.toFixed(3);
+  $('oMape').innerHTML = s.mape.toFixed(2) + '<span class="u">%</span>';
+  $('oMax').innerHTML = s.maxerr.toFixed(2) + '<span class="u">%</span>';
+  $('oInfo').innerHTML = s.name + '<br>' + s.cal + ' mm · ' + s.mass + ' kg · ' + s.v0 + ' m/s';
+
+  const er = XS.map((x, i) => (penAt(s, x) / s.table[i] - 1) * 100);
+  $('tbl').querySelector('tbody').innerHTML =
+    '<tr><td>实测 mm</td>' + s.table.map(v => '<td>' + v + '</td>').join('') + '</tr>' +
+    '<tr><td>模型 mm</td>' + er.map((e, i) => '<td>' + (s.table[i] * (1 + e/100)).toFixed(0) + '</td>').join('') + '</tr>' +
+    '<tr><td>误差</td>' + er.map(e => '<td>' + (e >= 0 ? '+' : '') + e.toFixed(1) + '%</td>').join('') + '</tr>';
+
+  const box = $('pick');
+  [...box.children].forEach((b, i) => b.className = (i === cur ? 'on' : ''));
+  draw(s);
+}
+
+function draw(s){
+  const cv = $('chart'), dpr = window.devicePixelRatio || 1;
+  const W = cv.clientWidth, H = cv.clientHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const g = cv.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0);
+  g.clearRect(0,0,W,H);
+
+  const L=56,R=20,T=18,B=36, xmax=2.1;
+  const p0 = pen0(s);
+  const raw = p0 * 1.12 / 5;
+  const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const step = [1,2,2.5,5,10].map(k => k*mag).find(k => k >= raw) || 50;
+  const ymax = Math.ceil(p0 * 1.12 / step) * step;
+  const sx = x => L + x / xmax * (W - L - R);
+  const sy = y => H - B - y / ymax * (H - T - B);
+
+  g.strokeStyle='#1e2c42'; g.lineWidth=1; g.font='11px "Segoe UI",sans-serif'; g.fillStyle='#7d92ab';
+  g.textAlign='right';
+  for (let y=0; y<=ymax+1e-9; y+=step){
+    const yy = sy(y);
+    g.beginPath(); g.moveTo(L,yy); g.lineTo(W-R,yy); g.stroke();
+    g.fillText(Math.round(y), L-8, yy+4);
+  }
+  g.textAlign='center';
+  for (let x=0;x<=2;x+=0.5){
+    const xx = sx(x);
+    g.beginPath(); g.moveTo(xx,T); g.lineTo(xx,H-B); g.stroke();
+    g.fillText(x === 2 ? '2 km' : x, xx, H-B+18);
+  }
+  g.textAlign='left';
+
+  g.beginPath();
+  for (let x=0;x<=2;x+=0.01){
+    const xx=sx(x), yy=sy(penAt(s,x));
+    x===0 ? g.moveTo(xx,yy) : g.lineTo(xx,yy);
+  }
+  g.strokeStyle='#4ea8de'; g.lineWidth=2.5; g.stroke();
+
+  XS.forEach((x,i)=>{
+    const cx=sx(x), cy=sy(s.table[i]);
+    g.beginPath(); g.arc(cx,cy,5,0,Math.PI*2);
+    g.fillStyle='#f4a261'; g.fill();
+    g.strokeStyle='#fff'; g.lineWidth=1.5; g.stroke();
+  });
+}
+
+pick();
+window.addEventListener('resize', () => draw(SHELLS[cur]));
+</script>
+</body>
+</html>

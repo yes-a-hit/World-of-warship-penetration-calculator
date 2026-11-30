@@ -623,8 +623,8 @@ LANDING = r"""<!DOCTYPE html>
 .stats div{text-align:center}
 .stats b{display:block;font-size:26px;color:var(--txt);font-variant-numeric:tabular-nums}
 .stats span{font-size:12px;color:var(--dim);letter-spacing:.12em}
-.nav{max-width:980px;margin:26px auto 0;padding:0 20px;display:grid;grid-template-columns:1fr 1fr;gap:18px}
-@media(max-width:760px){.nav{grid-template-columns:1fr}}
+.nav{max-width:980px;margin:26px auto 0;padding:0 20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
+
 a.big{display:block;text-decoration:none;color:inherit;background:linear-gradient(180deg,rgba(34,52,78,.75),rgba(16,26,42,.95));
   border:1px solid var(--line);border-radius:16px;padding:26px 24px;transition:.18s;position:relative;overflow:hidden}
 a.big:hover{border-color:#3c86bd;transform:translateY(-3px);box-shadow:0 18px 40px rgba(0,0,0,.4)}
@@ -673,6 +673,12 @@ a.big .go{position:absolute;right:20px;bottom:16px;color:var(--accent);font-size
     <p>开发日志只给「口径 + 初速 + 标伤」时，用它倒算弹重，再一键带进计算器出曲线。</p>
     <span class="go">打开 →</span>
   </a>
+  <a class="big" href="real.html">
+    <div class="tag">REAL BALLISTICS</div>
+    <h3>现实射表</h3>
+    <p>同一套式子去拟合真实坦克炮射表：D-25T 的 BR-471 系列、88mm PzGr 39/43，五发弹全部 &lt;0.8%。</p>
+    <span class="go">打开 →</span>
+  </a>
 </div>
 
 <div class="sec">
@@ -700,6 +706,7 @@ a.big .go{position:absolute;right:20px;bottom:16px;color:var(--accent);font-size
     <a href="docs/figs/fig6_weird_shells.png"><img src="docs/figs/fig6_weird_shells.png" alt=""><span>口径式 vs 弹重式：同一批「怪弹」的误差</span></a>
     <a href="docs/figs/fig7_panamax.png"><img src="docs/figs/fig7_panamax.png" alt=""><span>泛美战列 AP：四舰 −10%，两舰不受影响</span></a>
     <a href="docs/figs/fig8_german_ap.png"><img src="docs/figs/fig8_german_ap.png" alt=""><span>德系 AP 加成随口径衰减</span></a>
+    <a href="docs/figs/fig9_real_tables.png"><img src="docs/figs/fig9_real_tables.png" alt=""><span>同一套式子拟合现实坦克炮射表（5 发弹 &lt;0.8%）</span></a>
   </div>
 </div>
 
@@ -723,3 +730,183 @@ a.big .go{position:absolute;right:20px;bottom:16px;color:var(--accent);font-size
 landing = (LANDING.replace("__CSS__", css))
 io.open(os.path.join(SITE, "index.html"), "w", encoding="utf-8").write(landing)
 print("wrote landing index.html %d chars" % len(landing))
+
+REAL_TPL = r"""<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>现实射表 · WoWS 火炮计算器</title>
+<style>__CSS__
+.pick{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.pick button{flex:0 0 auto;padding:8px 14px;font-size:13.5px}
+.pick button.on{background:linear-gradient(180deg,#2f6f9e,#1f4d70);border-color:#3c86bd;color:#fff}
+</style>
+</head>
+<body>
+<header>
+  <h1>同一套式子，去拟合 <span>现实射表</span></h1>
+  <div class="sub">只调 K 与风阻两个参数 —— 五发真实弹，全部 &lt; 0.8%</div>
+  <div class="sub" style="margin-top:8px">
+    <a href="index.html" style="color:var(--dim);text-decoration:none">← 首页</a>　·　
+    <a href="calc.html" style="color:var(--dim);text-decoration:none">计算器</a>　·　
+    <a href="solver.html" style="color:var(--accent);text-decoration:none">反推器</a>
+  </div>
+</header>
+
+<div class="wrap" style="grid-template-columns:340px 1fr;max-width:1180px">
+  <div>
+    <div class="card">
+      <h2>选一发弹</h2>
+      <div class="pick" id="pick"></div>
+      <div class="res" style="margin-top:16px;grid-template-columns:1fr 1fr">
+        <div class="stat"><div class="k">硬度 K</div><div class="v" id="oK">—</div><div class="note">拟合值</div></div>
+        <div class="stat"><div class="k">风阻</div><div class="v" id="oDrag">—</div><div class="note">拟合值</div></div>
+      </div>
+      <div class="res" style="margin-top:12px;grid-template-columns:1fr 1fr">
+        <div class="stat pen"><div class="k">MAPE</div><div class="v" id="oMape">—</div><div class="note">6 个距离平均</div></div>
+        <div class="stat"><div class="k">最大单点误差</div><div class="v" id="oMax">—</div><div class="note">最差那一个</div></div>
+      </div>
+      <div class="hint" id="oInfo"></div>
+    </div>
+
+    <div class="card">
+      <h2>为什么能对上</h2>
+      <div class="hint" style="font-size:12.5px">
+        从 638 门舰炮反推出来的式子：<br>
+        <code>pen₀ = 1e-7·m^0.69·v^1.38/d^1.07·K</code><br>
+        而 1870 年代德马尔（de Marre）的经验式是<br>
+        <code>b ∝ m^0.5·v^1.4/d^1.1</code><br>
+        指数几乎是同一组：v 1.38 vs 1.4、d −1.07 vs −1.1，只有弹重项更陡（0.69 vs 0.5）。
+        换句话说，这套「游戏公式」本来就是德马尔式的现代复刻 —— 所以它天生就能算真实钢板。
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="card">
+      <h2>穿深 — 距离</h2>
+      <canvas id="chart"></canvas>
+      <div class="legend">
+        <span><i style="background:#4ea8de"></i>模型曲线</span>
+        <span><i style="background:#f4a261"></i>射表实测点</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>逐点对照</h2>
+      <table id="tbl">
+        <thead><tr><th>距离 (m)</th><th>10</th><th>100</th><th>500</th><th>1000</th><th>1500</th><th>2000</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div class="hint" style="margin-top:10px">射表数值取自公开弹药表（10 / 100 / 500 / 1000 / 1500 / 2000 m，垂直穿深）。</div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  口径与弹重是历史实际值，初速取自对应火炮的标称初速；K 与风阻由射表反解，不做任何人工微调。
+  五发弹的拟合参数都落在 WoWS 数据的同一量级里（K 1885–2595、风阻 0.20–0.41），这也是这套式子不是「凑出来的」的证据。
+</footer>
+
+<script>
+const SHELLS = __SHELLS__;
+const XS = [0.010, 0.100, 0.500, 1.000, 1.500, 2.000];
+const $ = id => document.getElementById(id);
+let cur = 0;
+
+const pen0 = s => 1e-7 * Math.pow(s.mass, 0.69) * Math.pow(s.v0, 1.38) / Math.pow(s.cal/1000, 1.07) * s.K;
+const cOf = s => 6582 * Math.pow(s.drag * Math.pow(s.cal/1000, 2) / s.mass, 1.25);
+const penAt = (s, x) => pen0(s) / Math.pow(1 + cOf(s) * x, 1.38);
+
+function pick(){
+  const box = $('pick');
+  box.innerHTML = '';
+  SHELLS.forEach((s, i) => {
+    const b = document.createElement('button');
+    b.textContent = s.name.split(' (')[0];
+    b.className = i === cur ? 'on' : '';
+    b.onclick = () => { cur = i; render(); };
+    box.appendChild(b);
+  });
+  render();
+}
+
+function render(){
+  const s = SHELLS[cur];
+  $('oK').textContent = s.K;
+  $('oDrag').textContent = s.drag.toFixed(3);
+  $('oMape').innerHTML = s.mape.toFixed(2) + '<span class="u">%</span>';
+  $('oMax').innerHTML = s.maxerr.toFixed(2) + '<span class="u">%</span>';
+  $('oInfo').innerHTML = s.name + '<br>' + s.cal + ' mm · ' + s.mass + ' kg · ' + s.v0 + ' m/s';
+
+  const er = XS.map((x, i) => (penAt(s, x) / s.table[i] - 1) * 100);
+  $('tbl').querySelector('tbody').innerHTML =
+    '<tr><td>实测 mm</td>' + s.table.map(v => '<td>' + v + '</td>').join('') + '</tr>' +
+    '<tr><td>模型 mm</td>' + er.map((e, i) => '<td>' + (s.table[i] * (1 + e/100)).toFixed(0) + '</td>').join('') + '</tr>' +
+    '<tr><td>误差</td>' + er.map(e => '<td>' + (e >= 0 ? '+' : '') + e.toFixed(1) + '%</td>').join('') + '</tr>';
+
+  const box = $('pick');
+  [...box.children].forEach((b, i) => b.className = (i === cur ? 'on' : ''));
+  draw(s);
+}
+
+function draw(s){
+  const cv = $('chart'), dpr = window.devicePixelRatio || 1;
+  const W = cv.clientWidth, H = cv.clientHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const g = cv.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0);
+  g.clearRect(0,0,W,H);
+
+  const L=56,R=20,T=18,B=36, xmax=2.1;
+  const p0 = pen0(s);
+  const raw = p0 * 1.12 / 5;
+  const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const step = [1,2,2.5,5,10].map(k => k*mag).find(k => k >= raw) || 50;
+  const ymax = Math.ceil(p0 * 1.12 / step) * step;
+  const sx = x => L + x / xmax * (W - L - R);
+  const sy = y => H - B - y / ymax * (H - T - B);
+
+  g.strokeStyle='#1e2c42'; g.lineWidth=1; g.font='11px "Segoe UI",sans-serif'; g.fillStyle='#7d92ab';
+  g.textAlign='right';
+  for (let y=0; y<=ymax+1e-9; y+=step){
+    const yy = sy(y);
+    g.beginPath(); g.moveTo(L,yy); g.lineTo(W-R,yy); g.stroke();
+    g.fillText(Math.round(y), L-8, yy+4);
+  }
+  g.textAlign='center';
+  for (let x=0;x<=2;x+=0.5){
+    const xx = sx(x);
+    g.beginPath(); g.moveTo(xx,T); g.lineTo(xx,H-B); g.stroke();
+    g.fillText(x === 2 ? '2 km' : x, xx, H-B+18);
+  }
+  g.textAlign='left';
+
+  g.beginPath();
+  for (let x=0;x<=2;x+=0.01){
+    const xx=sx(x), yy=sy(penAt(s,x));
+    x===0 ? g.moveTo(xx,yy) : g.lineTo(xx,yy);
+  }
+  g.strokeStyle='#4ea8de'; g.lineWidth=2.5; g.stroke();
+
+  XS.forEach((x,i)=>{
+    const cx=sx(x), cy=sy(s.table[i]);
+    g.beginPath(); g.arc(cx,cy,5,0,Math.PI*2);
+    g.fillStyle='#f4a261'; g.fill();
+    g.strokeStyle='#fff'; g.lineWidth=1.5; g.stroke();
+  });
+}
+
+pick();
+window.addEventListener('resize', () => draw(SHELLS[cur]));
+</script>
+</body>
+</html>
+"""
+
+real_html = (REAL_TPL.replace("__CSS__", css)
+                     .replace("__SHELLS__", json.dumps(
+                         json.load(io.open(r"E:\NA\out_wows\real_shells.json", encoding="utf-8")),
+                         ensure_ascii=False)))
+io.open(os.path.join(SITE, "real.html"), "w", encoding="utf-8").write(real_html)
+print("wrote real.html %d chars" % len(real_html))
