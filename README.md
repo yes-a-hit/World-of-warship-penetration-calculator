@@ -85,23 +85,24 @@
 
 反过来验证：按 203mm / 853 m/s / AP 4800 反推出 124.0 kg，再套 HE 公式得 **2200**，与官方 HE 数值一字不差。
 
-## 部署（GitHub Pages）
+## 仓库与部署
 
-```bash
-git init
-git add index.html README.md LICENSE
-git commit -m "feat: WoWS gun calculator"
-git branch -M main
-git remote add origin git@github.com:<你的账号>/wows-gun-calculator.git
-git push -u origin main
+仓库：<https://github.com/yes-a-hit/World-of-warship-penetration-calculator>
+
+```
+index.html     单文件应用（直接双击打开）
+preview.png    页面截图
+docs/report.md 完整分析报告（公式推导、族比较、误差、特例）
+docs/formula.py 可调用的 Python 实现 + 反推函数
+docs/figs/     七张图（穿深-距离、预测 vs 实测、c 坍缩、怪弹、泛美特例…）
+data/          原始数据（638 门炮 / 697 艘船）
+tools/build_site.py  生成 index.html 的工作流脚本（路径需按本地情况改）
 ```
 
-然后在仓库 **Settings → Pages → Source = main / root**，几十秒后访问
-`https://<你的账号>.github.io/wows-gun-calculator/`。
+开启 GitHub Pages：仓库 **Settings → Pages → Source = Deploy from a branch → main / (root)**，
+之后访问 `https://yes-a-hit.github.io/World-of-warship-penetration-calculator/`。
 
 单文件、零依赖，也能直接丢到任何静态托管（Vercel / Netlify / Cloudflare Pages / 自己 nginx）。
-
----
 
 ## 精度与边界
 
