@@ -63,8 +63,8 @@ footer{max-width:1180px;margin:0 auto;padding:0 20px 40px;color:#6e8299;font-siz
 </head>
 <body>
 <header>
-  <h1>同一套式子，去拟合 <span>现实射表</span></h1>
-  <div class="sub">只调 K 与风阻两个参数 —— 五发真实弹，全部 &lt; 0.8%</div>
+  <h1>同一套式子，去拟合 <span>真实射表</span></h1>
+  <div class="sub">122mm Д-25Т 的苏联射表（着角 90°，100 m – 3000 m），每发弹只调 K 与风阻</div>
   <div class="sub" style="margin-top:8px">
     <a href="index.html" style="color:var(--dim);text-decoration:none">← 首页</a>　·　
     <a href="calc.html" style="color:var(--dim);text-decoration:none">计算器</a>　·　
@@ -82,8 +82,8 @@ footer{max-width:1180px;margin:0 auto;padding:0 20px 40px;color:#6e8299;font-siz
         <div class="stat"><div class="k">风阻</div><div class="v" id="oDrag">—</div><div class="note">拟合值</div></div>
       </div>
       <div class="res" style="margin-top:12px;grid-template-columns:1fr 1fr">
-        <div class="stat pen"><div class="k">MAPE</div><div class="v" id="oMape">—</div><div class="note">6 个距离平均</div></div>
-        <div class="stat"><div class="k">最大单点误差</div><div class="v" id="oMax">—</div><div class="note">最差那一个</div></div>
+        <div class="stat pen"><div class="k">MAPE</div><div class="v" id="oMape">—</div><div class="note">全距离平均</div></div>
+        <div class="stat"><div class="k">最大单点</div><div class="v" id="oMax">—</div><div class="note">最差那一个</div></div>
       </div>
       <div class="hint" id="oInfo"></div>
     </div>
@@ -95,8 +95,20 @@ footer{max-width:1180px;margin:0 auto;padding:0 20px 40px;color:#6e8299;font-siz
         <code>pen₀ = 1e-7·m^0.69·v^1.38/d^1.07·K</code><br>
         而 1870 年代德马尔（de Marre）的经验式是<br>
         <code>b ∝ m^0.5·v^1.4/d^1.1</code><br>
-        指数几乎是同一组：v 1.38 vs 1.4、d −1.07 vs −1.1，只有弹重项更陡（0.69 vs 0.5）。
-        换句话说，这套「游戏公式」本来就是德马尔式的现代复刻 —— 所以它天生就能算真实钢板。
+        指数几乎是同一组：v 1.38 vs 1.4、d −1.07 vs −1.1，只有弹重项更陡。
+        这套「游戏公式」本来就是德马尔式的现代复刻。
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>数据从哪来</h2>
+      <div class="hint" style="font-size:12.5px">
+        122mm Д-25Т 的 «Таблица бронепробиваемости»，着角 90°（垂直靶），
+        100 / 300 / 500 / 1000 / 1500 / 2000 / 3000 m。<br>
+        引自 ru.wikipedia「ИС-3」的「Боеприпасы пушки Д-25Т」章节（原表即苏联射击表）。<br><br>
+        <b style="color:var(--accent2)">注意</b>：这是「半无限均质靶、90° 着角」的判据。打 80mm 的
+        豹式首上（55°）时，122mm 对 80mm 属于 d/t ≈ 1.5 的过度匹配，有效厚度会从 140mm 掉到 120mm 上下 ——
+        所以表上「145mm @ 1000m」并不意味着打不穿 140mm 的倾斜装甲。
       </div>
     </div>
   </div>
@@ -114,22 +126,21 @@ footer{max-width:1180px;margin:0 auto;padding:0 20px 40px;color:#6e8299;font-siz
     <div class="card">
       <h2>逐点对照</h2>
       <table id="tbl">
-        <thead><tr><th>距离 (m)</th><th>10</th><th>100</th><th>500</th><th>1000</th><th>1500</th><th>2000</th></tr></thead>
+        <thead></thead>
         <tbody></tbody>
       </table>
-      <div class="hint" style="margin-top:10px">射表数值取自公开弹药表（10 / 100 / 500 / 1000 / 1500 / 2000 m，垂直穿深）。</div>
+      <div class="hint" style="margin-top:10px">误差 = 模型 / 实测 − 1。3 km 那一点是外推，误差会明显变大。</div>
     </div>
   </div>
 </div>
 
 <footer>
-  口径与弹重是历史实际值，初速取自对应火炮的标称初速；K 与风阻由射表反解，不做任何人工微调。
-  五发弹的拟合参数都落在 WoWS 数据的同一量级里（K 1885–2595、风阻 0.20–0.41），这也是这套式子不是「凑出来的」的证据。
+  口径、弹重、初速取历史值（122mm、25.0 kg、781 m/s）；K 与风阻由射表反解，不做人工微调。
+  三发弹的 K 落在 1954–2368，和 WoWS 数据（1350–3400）同一量级；风阻 0.27–0.48，也对得上舰炮的 0.20–0.58。
 </footer>
 
 <script>
-const SHELLS = [{"name": "BR-471 (APHE, D-25T)", "cal": 122, "mass": 25.0, "v0": 781, "K": 2405, "drag": 0.414, "table": [205.0, 201.0, 182.0, 161.0, 143.0, 126.0], "pred": [206.0, 200.9, 180.8, 160.0, 143.1, 129.0], "mape": 0.71, "maxerr": 2.41}, {"name": "BR-471B (APHEBC, D-25T)", "cal": 122, "mass": 25.0, "v0": 795, "K": 2340, "drag": 0.258, "table": [205.0, 203.0, 192.0, 178.0, 166.0, 155.0], "pred": [205.7, 202.9, 191.0, 177.8, 166.1, 155.7], "mape": 0.25, "maxerr": 0.51}, {"name": "BR-471D (APCBC, D-25T)", "cal": 122, "mass": 25.0, "v0": 800, "K": 2595, "drag": 0.258, "table": [230.0, 227.0, 215.0, 200.0, 186.0, 173.0], "pred": [230.1, 226.9, 213.7, 198.9, 185.8, 174.1], "mape": 0.33, "maxerr": 0.66}, {"name": "PzGr 39/43 (APCBC, KwK43)", "cal": 88, "mass": 10.16, "v0": 1000, "K": 2580, "drag": 0.196, "table": [237.0, 234.0, 222.0, 207.0, 193.0, 180.0], "pred": [237.2, 234.0, 220.8, 206.0, 192.9, 181.1], "mape": 0.3, "maxerr": 0.6}, {"name": "PzGr 39 (APCBC, KwK36)", "cal": 88, "mass": 10.16, "v0": 773, "K": 1885, "drag": 0.262, "table": [120.0, 119.0, 110.0, 100.0, 91.0, 83.0], "pred": [121.4, 119.1, 109.7, 99.6, 91.0, 83.6], "mape": 0.45, "maxerr": 1.17}];
-const XS = [0.010, 0.100, 0.500, 1.000, 1.500, 2.000];
+const SHELLS = [{"name": "BR-471B", "kind": "APHEBC 钝头被帽", "cal": 122, "mass": 25.0, "v0": 781, "xs": [0.1, 0.3, 0.5, 1.0, 1.5, 2.0, 3.0], "table": [165, 160, 155, 145, 135, 125, 105], "K": 1954, "drag": 0.27, "pred": [165.1, 159.9, 155.0, 143.7, 133.8, 125.0, 110.1], "mape": 0.97, "maxerr": 4.86, "pen0": 167.9}, {"name": "BR-471", "kind": "APHE 尖头", "cal": 122, "mass": 25.0, "v0": 781, "xs": [0.1, 0.3, 0.5, 1.0, 1.5, 2.0, 3.0], "table": [164, 157, 150, 130, 115, 100, 75], "K": 2016, "drag": 0.48, "pred": [167.5, 157.1, 147.7, 128.1, 112.5, 100.0, 81.0], "mape": 2.21, "maxerr": 8.06, "pen0": 173.2}, {"name": "BR-471D", "kind": "APCBC 尖头带帽", "cal": 122, "mass": 25.0, "v0": 781, "xs": [0.5, 1.0, 1.5, 2.0, 3.0], "table": [185, 170, 155, 145, 125], "K": 2368, "drag": 0.309, "pred": [185.2, 169.6, 156.1, 144.4, 125.0], "mape": 0.3, "maxerr": 0.71, "pen0": 203.4}];
 const $ = id => document.getElementById(id);
 let cur = 0;
 
@@ -142,7 +153,7 @@ function pick(){
   box.innerHTML = '';
   SHELLS.forEach((s, i) => {
     const b = document.createElement('button');
-    b.textContent = s.name.split(' (')[0];
+    b.textContent = s.name;
     b.className = i === cur ? 'on' : '';
     b.onclick = () => { cur = i; render(); };
     box.appendChild(b);
@@ -155,10 +166,13 @@ function render(){
   $('oK').textContent = s.K;
   $('oDrag').textContent = s.drag.toFixed(3);
   $('oMape').innerHTML = s.mape.toFixed(2) + '<span class="u">%</span>';
-  $('oMax').innerHTML = s.maxerr.toFixed(2) + '<span class="u">%</span>';
-  $('oInfo').innerHTML = s.name + '<br>' + s.cal + ' mm · ' + s.mass + ' kg · ' + s.v0 + ' m/s';
+  $('oMax').innerHTML = s.maxerr.toFixed(1) + '<span class="u">%</span>';
+  $('oInfo').innerHTML = s.kind + '<br>' + s.cal + ' mm · ' + s.mass + ' kg · ' + s.v0
+    + ' m/s · 出膛 ' + s.pen0 + ' mm';
 
-  const er = XS.map((x, i) => (penAt(s, x) / s.table[i] - 1) * 100);
+  const er = s.xs.map((x, i) => (penAt(s, x) / s.table[i] - 1) * 100);
+  const head = '<tr><th>距离 (m)</th>' + s.xs.map(x => '<th>' + Math.round(x*1000) + '</th>').join('') + '</tr>';
+  $('tbl').querySelector('thead').innerHTML = head;
   $('tbl').querySelector('tbody').innerHTML =
     '<tr><td>实测 mm</td>' + s.table.map(v => '<td>' + v + '</td>').join('') + '</tr>' +
     '<tr><td>模型 mm</td>' + er.map((e, i) => '<td>' + (s.table[i] * (1 + e/100)).toFixed(0) + '</td>').join('') + '</tr>' +
@@ -176,12 +190,12 @@ function draw(s){
   const g = cv.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0);
   g.clearRect(0,0,W,H);
 
-  const L=56,R=20,T=18,B=36, xmax=2.1;
+  const L=56,R=20,T=18,B=36, xmax=3.1;
   const p0 = pen0(s);
-  const raw = p0 * 1.12 / 5;
+  const raw = p0 * 1.1 / 5;
   const mag = Math.pow(10, Math.floor(Math.log10(raw)));
   const step = [1,2,2.5,5,10].map(k => k*mag).find(k => k >= raw) || 50;
-  const ymax = Math.ceil(p0 * 1.12 / step) * step;
+  const ymax = Math.ceil(p0 * 1.1 / step) * step;
   const sx = x => L + x / xmax * (W - L - R);
   const sy = y => H - B - y / ymax * (H - T - B);
 
@@ -193,21 +207,21 @@ function draw(s){
     g.fillText(Math.round(y), L-8, yy+4);
   }
   g.textAlign='center';
-  for (let x=0;x<=2;x+=0.5){
+  for (let x=0; x<=3; x+=0.5){
     const xx = sx(x);
     g.beginPath(); g.moveTo(xx,T); g.lineTo(xx,H-B); g.stroke();
-    g.fillText(x === 2 ? '2 km' : x, xx, H-B+18);
+    g.fillText(x === 3 ? '3 km' : x, xx, H-B+18);
   }
   g.textAlign='left';
 
   g.beginPath();
-  for (let x=0;x<=2;x+=0.01){
+  for (let x=0;x<=3;x+=0.01){
     const xx=sx(x), yy=sy(penAt(s,x));
     x===0 ? g.moveTo(xx,yy) : g.lineTo(xx,yy);
   }
   g.strokeStyle='#4ea8de'; g.lineWidth=2.5; g.stroke();
 
-  XS.forEach((x,i)=>{
+  s.xs.forEach((x,i)=>{
     const cx=sx(x), cy=sy(s.table[i]);
     g.beginPath(); g.arc(cx,cy,5,0,Math.PI*2);
     g.fillStyle='#f4a261'; g.fill();
