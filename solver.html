@@ -61,7 +61,7 @@ footer{max-width:1180px;margin:0 auto;padding:0 20px 40px;color:#6e8299;font-siz
 <header>
   <h1>反推器 <span>Solver</span></h1>
   <div class="sub">开发日志只给「口径 + 初速 + 标伤」—— 弹重、硬度、风阻都能倒着算</div>
-  <div class="sub" style="margin-top:8px"><a href="index.html" style="color:var(--accent);text-decoration:none">← 回到计算器</a></div>
+  <div class="sub" style="margin-top:8px"><a href="calc.html" style="color:var(--accent);text-decoration:none">← 回到计算器</a></div>
 </header>
 
 <div class="wrap" style="grid-template-columns:1fr 1fr;max-width:980px">
@@ -202,7 +202,7 @@ $('rGo').addEventListener('click', ()=>{
     cal: last.cal, mass: last.m.toFixed(1), v0: last.v0,
     K: last.K, drag: last.drag, nation: last.nation, fam: last.key, dist: 15
   });
-  location.href = 'index.html?' + q.toString();
+  location.href = 'calc.html?' + q.toString();
 });
 ['rCal','rV0','rAp'].forEach(id => $(id).addEventListener('input', reverse));
 $('rFam').addEventListener('change', reverse);

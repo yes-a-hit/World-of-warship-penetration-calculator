@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>WoWS 火炮计算器 · World of Warships Gun Calculator</title>
-<meta name="description" content="由 638 门炮实测数据反推的战舰世界穿深 / 标伤估算器">
+<title>WoWS 火炮数据实验室</title>
+<meta name="description" content="从 638 门炮的实测数据反推战舰世界的穿深与标伤公式">
 <style>
 :root{
   --bg:#0a111d; --card:#121d2e; --line:#1e2c42;
@@ -56,292 +56,107 @@ code{background:#0a1421;border:1px solid var(--line);border-radius:5px;padding:1
 .formula b{color:var(--accent2);font-weight:600}
 footer{max-width:1180px;margin:0 auto;padding:0 20px 40px;color:#6e8299;font-size:12px;line-height:1.9}
 .warn{color:var(--accent2)}
+
+.hero{text-align:center;padding:64px 20px 8px}
+.hero h1{font-size:clamp(30px,5vw,52px);margin:0;letter-spacing:.04em}
+.hero h1 em{font-style:normal;color:var(--accent)}
+.hero p{color:var(--dim);margin:16px auto 0;max-width:640px;font-size:15px;line-height:1.9}
+.stats{display:flex;justify-content:center;gap:44px;flex-wrap:wrap;margin:36px 0 8px}
+.stats div{text-align:center}
+.stats b{display:block;font-size:26px;color:var(--txt);font-variant-numeric:tabular-nums}
+.stats span{font-size:12px;color:var(--dim);letter-spacing:.12em}
+.nav{max-width:980px;margin:26px auto 0;padding:0 20px;display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:760px){.nav{grid-template-columns:1fr}}
+a.big{display:block;text-decoration:none;color:inherit;background:linear-gradient(180deg,rgba(34,52,78,.75),rgba(16,26,42,.95));
+  border:1px solid var(--line);border-radius:16px;padding:26px 24px;transition:.18s;position:relative;overflow:hidden}
+a.big:hover{border-color:#3c86bd;transform:translateY(-3px);box-shadow:0 18px 40px rgba(0,0,0,.4)}
+a.big .tag{font-size:11px;letter-spacing:.18em;color:var(--accent)}
+a.big h3{margin:8px 0 8px;font-size:22px}
+a.big p{margin:0;color:var(--dim);font-size:13.5px;line-height:1.8}
+a.big .go{position:absolute;right:20px;bottom:16px;color:var(--accent);font-size:13px}
+.sec{max-width:980px;margin:56px auto 0;padding:0 20px}
+.sec h2{font-size:13px;letter-spacing:.18em;color:var(--dim);font-weight:600;margin:0 0 16px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.fact{background:#0c1724;border:1px solid var(--line);border-radius:12px;padding:16px 18px;font-size:13.5px;line-height:1.85}
+.fact b{color:var(--accent2);display:block;margin-bottom:6px;font-size:13px}
+.gal{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.gal a{display:block;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#0c1724;text-decoration:none}
+.gal img{width:100%;height:200px;object-fit:contain;display:block;background:#0b1622;padding:8px}
+.gal span{display:block;padding:9px 12px;font-size:12.5px;color:var(--dim)}
+.gal a:hover span{color:var(--accent)}
+.links{display:flex;gap:22px;flex-wrap:wrap;margin:14px 0 0}
+.links a{color:var(--accent);text-decoration:none;font-size:13.5px}
+.links a:hover{text-decoration:underline}
 </style>
 </head>
 <body>
-<header>
-  <h1>World of <span>Warships</span> 火炮计算器</h1>
-  <div class="sub">638 门炮 · 631 艘船 · 纯数据拟合，误差 1.9%（穿深）/ 0.4%（AP 标伤）</div>
-  <div class="sub" style="margin-top:8px"><a href="solver.html" style="color:var(--accent);text-decoration:none">反推器：从标伤倒算弹重 →</a></div>
-</header>
-
-<div class="wrap">
-  <div>
-    <div class="card">
-      <h2>输入</h2>
-      <label>预设（真实舰炮）</label>
-      <select id="preset"><option value="">— 手动输入 —</option></select>
-
-      <div class="row">
-        <div><label>口径 (mm)</label><input id="cal" type="number" value="406" step="1"></div>
-        <div><label>弹重 (kg)</label><input id="mass" type="number" value="1225" step="0.1"></div>
-      </div>
-      <div class="row">
-        <div><label>初速 (m/s)</label><input id="v0" type="number" value="762" step="1"></div>
-        <div><label>硬度 K</label><input id="K" type="number" value="2520" step="1"></div>
-      </div>
-      <div class="row">
-        <div><label>风阻 (0.2–0.6)</label><input id="drag" type="number" value="0.352" step="0.001"></div>
-        <div><label>距离 (km)</label><input id="dist" type="number" value="15" step="0.5" min="0" max="30"></div>
-      </div>
-      <div class="row">
-        <div><label>国家（影响 HE）</label>
-          <select id="nation">
-            <option>美国</option><option>日本</option><option>英国</option><option>德国</option>
-            <option>苏联</option><option>法国</option><option>意大利</option><option>泛亚</option>
-            <option>荷兰</option><option>泛美</option><option>欧洲</option><option>西班牙</option><option>英联邦</option>
-          </select></div>
-        <div><label>家族修正</label>
-          <select id="fam">
-            <option value="standard">无（标准）</option>
-            <option value="panamCR">泛美重巡（HE ×0.78）</option>
-            <option value="panamBB">泛美战列（AP ×0.90）</option>
-            <option value="germCL">德系轻巡 150（AP ×1.20）</option>
-            <option value="old152">一战老巡洋 152（AP ×0.80）</option>
-            <option value="germCA">德系重巡 203（AP ×1.15）</option>
-            <option value="dutch128">荷兰 128（AP ×1.24）</option>
-            <option value="germDyn">德系（AP 随口径：150×1.28 → 406×1.02）</option>
-          </select></div>
-      </div>
-      <div class="btns">
-        <button id="autoBtn">按口径填典型值</button>
-        <button class="primary" id="calcBtn">计算</button>
-      </div>
-      <div class="hint">改任何输入都会自动重算。「按口径填典型值」用同口径段的中位弹重/初速/硬度/风阻。</div>
-    </div>
-
-  </div>
-
-  <div>
-    <div class="card">
-      <h2>结果</h2>
-      <div class="res">
-        <div class="stat pen"><div class="k">出膛穿深</div><div class="v" id="oPen0">—<span class="u">mm</span></div><div class="note">0 km</div></div>
-        <div class="stat pen"><div class="k">当前距离穿深</div><div class="v" id="oPenX">—<span class="u">mm</span></div><div class="note" id="oPenXn">—</div></div>
-        <div class="stat ap"><div class="k">AP 标伤</div><div class="v" id="oAp">—</div><div class="note" id="oApn">—</div></div>
-        <div class="stat he"><div class="k">HE 标伤</div><div class="v" id="oHe">—</div><div class="note" id="oHen">—</div></div>
-        <div class="stat"><div class="k">SAP 标伤</div><div class="v" id="oSap">—</div><div class="note" id="oSapn">独立口径律，不是 AP×常数</div></div>
-        <div class="stat"><div class="k">落弹时间</div><div class="v" id="oTime">—<span class="u">s</span></div><div class="note" id="oTimeN">积分自 v(x)</div></div>
-      </div>
-    </div>
-
-    <div class="card">
-      <h2>穿深 — 距离曲线</h2>
-      <canvas id="chart"></canvas>
-      <div class="legend">
-        <span><i style="background:#4ea8de"></i>公式曲线</span>
-        <span><i style="background:#f4a261"></i>预设炮的实测点</span>
-        <span><i style="background:#e05c4b"></i>当前距离</span>
-      </div>
-    </div>
-
-    <div class="card">
-      <h2>关键距离表</h2>
-      <table id="tbl">
-        <thead><tr><th>距离</th><th>0</th><th>5</th><th>10</th><th>14</th><th>18</th><th>22</th><th>26</th><th>30 km</th></tr></thead>
-        <tbody></tbody>
-      </table>
-    </div>
-
-    <div class="card">
-      <h2>公式</h2>
-      <div class="formula">
-        出膛穿深 <b>pen₀ = 1e-7 · m^0.69 · v^1.38 · K / d^1.07</b><br>
-        衰减系数 <b>c = 6582 · (风阻 · d² / m)^1.25</b>　（d 用米、m 用 kg、c 单位 1/km）<br>
-        任意距离 <b>pen(x) = pen₀ / (1 + c·x)^1.38</b><br>
-        落弹时间 <b>t(x) = (x + c·x²/2) / v · 1000</b><br>
-        AP 标伤 <b>D = 46.647 · m^0.4767 · v^0.3432 × 家族</b> → 取整到 50<br>
-        HE 标伤 <b>D = 13.605 · cal^1.0049 × 国别 × 家族</b><br>
-        SAP 标伤 <b>D = 2.676 · cal^1.4211</b>　—— 自己一套口径律，不是 AP×常数
-      </div>
-      <div class="hint" style="margin-top:12px">
-        <b>家族修正来自残差中位数：</b>泛美重巡 HE ×0.778（7 艘新船全是这个数，范围 0.766–0.778）、
-        泛美战列 AP ×0.90、德系轻巡 150 AP ×1.20、一战老巡洋 152 AP ×0.80、德系重巡 203 AP ×1.15、荷兰 128 AP ×1.24。
-      </div>
-      <div class="hint" style="margin-top:12px">
-        <b>为什么 SAP 不能写成 AP×1.15：</b>同舰实测的 SAP/AP 比在口径上不是常数，还非单调 ——
-      </div>
-      <table style="margin-top:6px">
-        <thead><tr><th>口径 mm</th><th>150–152</th><th>203</th><th>305</th><th>320</th><th>381</th><th>406</th><th>457</th></tr></thead>
-        <tbody><tr><td>SAP/AP 中位</td><td>1.28</td><td>1.07</td><td><span class="warn">0.97</span></td><td>1.06</td><td><span class="warn">1.00</span></td><td>1.08</td><td>1.11</td></tr></tbody>
-      </table>
-      <div class="hint">
-        305mm 的 SAP 反而比 AP 低；381mm 全系一律 1.00×（哥伦布这批被砍到和 AP 同值）；
-        152mm 又能到 1.28×。所以只能按「口径幂律 + 逐舰修正」来处理。<br>
-        标伤卡片的「取整前 → 取整后」就是剩余误差的来源：游戏里的标伤一律是 50 的整数倍。
-      </div>
-    </div>
+<div class="hero">
+  <h1>WoWS <em>火炮数据实验室</em></h1>
+  <p>638 门炮、631 艘船的实测数据，纯拟合反推战舰世界的穿深与三弹种标伤。
+     没有扒代码、没有解包，只有一个式子对一对数据。</p>
+  <div class="stats">
+    <div><b>638</b><span>门 AP 炮</span></div>
+    <div><b>697</b><span>艘船</span></div>
+    <div><b>1.90%</b><span>穿深 MAPE</span></div>
+    <div><b>0.40%</b><span>AP 标伤中位误差</span></div>
   </div>
 </div>
 
-<footer>
-  数据：638 门 AP 炮（出膛 + 10/14/18/22 km 穿深、落弹时间、弹重、口径、风阻、初速、硬度）、697 艘船的 HE/SAP/AP 标伤，
-  外加泛美重巡 T5–超级 7 艘的官方预览数据 —— 那 7 艘的弹重是<b>由标伤反推</b>的估算值，
-  硬度/风阻取同口径典型值。纯娱乐项目，非官方数据。
+<div class="nav">
+  <a class="big" href="calc.html">
+    <div class="tag">CALCULATOR</div>
+    <h3>火炮计算器</h3>
+    <p>输入口径 / 弹重 / 初速 / 硬度 / 风阻，得到 0–30km 的穿深曲线、落弹时间，以及 AP / HE / SAP 三种标伤。</p>
+    <span class="go">打开 →</span>
+  </a>
+  <a class="big" href="solver.html">
+    <div class="tag">SOLVER</div>
+    <h3>反推器</h3>
+    <p>开发日志只给「口径 + 初速 + 标伤」时，用它倒算弹重，再一键带进计算器出曲线。</p>
+    <span class="go">打开 →</span>
+  </a>
+</div>
+
+<div class="sec">
+  <h2>四条结论</h2>
+  <div class="facts">
+    <div class="fact"><b>AP 跟的不是口径</b>
+      口径、弹重、初速一起回归，口径项系数是 −0.02 ≈ 0：AP 标伤 <code>46.647·m^0.4767·v^0.3432</code>，因为 <code>m ∝ d^3.07</code>，口径早就藏在弹重里。</div>
+    <div class="fact"><b>HE 恰好相反</b>
+      加弹重、初速毫无改善，HE 是装药逻辑：<code>13.605·cal^1.0049 × 国别</code>（德国 0.825、日本 1.156）。</div>
+    <div class="fact"><b>SAP 不是 AP 的倍数</b>
+      同舰 SAP/AP 在 305mm 只有 0.97、381mm 恰好 1.00、152mm 能到 1.28 —— 它自己一套口径律 <code>2.676·cal^1.4211</code>。</div>
+    <div class="fact"><b>德系 AP 随口径衰减</b>
+      <code>×[1+0.28·e^(−(cal−150)/105)]</code>：150mm +28%，406mm 以上只剩 +1~2%。战列的高 AP 其实来自弹重本身。</div>
+  </div>
+</div>
+
+<div class="sec">
+  <h2>图表</h2>
+  <div class="gal">
+    <a href="docs/figs/fig1_pen_vs_distance.png"><img src="docs/figs/fig1_pen_vs_distance.png" alt=""><span>穿深随距离衰减：实测点 vs 公式曲线</span></a>
+    <a href="docs/figs/fig2_pen_parity.png"><img src="docs/figs/fig2_pen_parity.png" alt=""><span>穿深预测 vs 实测（638 门 × 5 个距离，MAPE 1.62%）</span></a>
+    <a href="docs/figs/fig4_c_collapse.png"><img src="docs/figs/fig4_c_collapse.png" alt=""><span>衰减系数 c 的物理坍缩：c ∝ (风阻·d²/m)^1.25</span></a>
+    <a href="docs/figs/fig5_ap_vs_mass.png"><img src="docs/figs/fig5_ap_vs_mass.png" alt=""><span>AP 标伤 vs 弹重：弹重才是驱动量</span></a>
+    <a href="docs/figs/fig3_damage_caliber.png"><img src="docs/figs/fig3_damage_caliber.png" alt=""><span>三种炮弹标伤 vs 口径</span></a>
+    <a href="docs/figs/fig6_weird_shells.png"><img src="docs/figs/fig6_weird_shells.png" alt=""><span>口径式 vs 弹重式：同一批「怪弹」的误差</span></a>
+    <a href="docs/figs/fig7_panamax.png"><img src="docs/figs/fig7_panamax.png" alt=""><span>泛美战列 AP：四舰 −10%，两舰不受影响</span></a>
+    <a href="docs/figs/fig8_german_ap.png"><img src="docs/figs/fig8_german_ap.png" alt=""><span>德系 AP 加成随口径衰减</span></a>
+  </div>
+</div>
+
+<div class="sec">
+  <h2>更多</h2>
+  <div class="links">
+    <a href="https://github.com/yes-a-hit/World-of-warship-penetration-calculator/blob/main/docs/report.md">完整分析报告（Markdown）</a>
+    <a href="https://github.com/yes-a-hit/World-of-warship-penetration-calculator/blob/main/docs/formula.py">Python 实现 formula.py</a>
+    <a href="https://github.com/yes-a-hit/World-of-warship-penetration-calculator">GitHub 仓库</a>
+  </div>
+</div>
+
+<footer style="margin-top:56px">
+  非官方项目，与 Wargaming 无关。数据来自公开的炮弹/舰船表，拟合方法为对数空间 Huber 稳健回归 + 逐炮网格拟合。
+  标伤一律取整到 50，这也是残差的主要来源。
 </footer>
-
-<script>
-const PRESETS = [{"name": "大和", "nation": "日本", "cal": 460, "mass": 1460.0, "v0": 780, "K": 2574, "drag": 0.292, "ap": 14800, "he": 7300, "fam": "standard", "real": [883.0, 671.2, 605.7, 550.4, 504.6]}, {"name": "藏王", "nation": "日本", "cal": 203, "mass": 155.0, "v0": 920, "K": 2468, "drag": 0.337, "ap": 5400, "he": 3400, "fam": "standard", "real": [542.9, 302.7, 243.9, 201.0, 171.6]}, {"name": "丰后", "nation": "日本", "cal": 457, "mass": 1130.0, "v0": 860, "K": 2574, "drag": 0.292, "ap": 13500, "he": 7300, "fam": "standard", "real": [852.6, 599.2, 525.9, 465.0, 416.9]}, {"name": "雷神", "nation": "英国", "cal": 457, "mass": 1506.0, "v0": 762, "K": 2485, "drag": 0.29, "ap": 14900, "he": 8200, "fam": "standard", "real": [849.2, 654.3, 594.0, 542.5, 499.4]}, {"name": "敷岛", "nation": "日本", "cal": 510, "mass": 2620.0, "v0": 765, "K": 1800, "drag": 0.296, "ap": 19400, "he": 8100, "fam": "standard", "real": [805.8, 665.6, 619.8, 579.3, 544.2]}, {"name": "路易斯安那", "nation": "美国", "cal": 406, "mass": 1225.0, "v0": 762, "K": 2520, "drag": 0.352, "ap": 13500, "he": 5700, "fam": "standard", "real": [847.6, 623.7, 556.3, 500.9, 455.8]}, {"name": "得梅因", "nation": "美国", "cal": 203, "mass": 152.0, "v0": 762, "K": 2919, "drag": 0.356, "ap": 5000, "he": 2800, "fam": "standard", "real": [488.4, 262.3, 210.0, 174.4, 151.1]}, {"name": "安艺", "nation": "日本", "cal": 460, "mass": 1460.0, "v0": 780, "K": 2574, "drag": 0.292, "ap": 14800, "he": 7300, "fam": "standard", "real": [883.0, 671.2, 605.7, 550.4, 504.6]}, {"name": "斯维亚", "nation": "欧洲", "cal": 152, "mass": 46.7, "v0": 900, "K": 2200, "drag": 0.288, "ap": 3000, "he": 2200, "fam": "standard", "real": [279.6, 110.9, 80.4, 62.7, 53.2]}, {"name": "科尔伯特", "nation": "法国", "cal": 127, "mass": 32.5, "v0": 808, "K": 2200, "drag": 0.308, "ap": 2600, "he": 2100, "fam": "standard", "real": [227.4, 85.5, 62.2, 49.6, 42.4]}, {"name": "蒙冲", "nation": "泛亚", "cal": 305, "mass": 390.0, "v0": 865, "K": 2650, "drag": 0.28, "ap": 9100, "he": 3600, "fam": "standard", "real": [654.6, 423.8, 360.4, 310.5, 273.2]}, {"name": "田纳西", "nation": "美国", "cal": 356, "mass": 680.4, "v0": 823, "K": 2545, "drag": 0.331, "ap": 10500, "he": 5000, "fam": "standard", "real": [730.3, 489.4, 421.4, 367.9, 326.5]}, {"name": "伊皮兰加", "nation": "泛美", "cal": 356, "mass": 721.0, "v0": 757, "K": 2295, "drag": 0.319, "ap": 9800, "he": 5000, "fam": "panamBB", "real": [610.7, 424.7, 371.4, 328.3, 295.1]}, {"name": "安第斯", "nation": "泛美", "cal": 381, "mass": 879.0, "v0": 804, "K": 2400, "drag": 0.316, "ap": 10700, "he": 5350, "fam": "panamBB", "real": [740.0, 526.7, 464.5, 413.2, 372.4]}, {"name": "自由", "nation": "泛美", "cal": 419, "mass": 1157.0, "v0": 747, "K": 2548, "drag": 0.235, "ap": 11700, "he": 6100, "fam": "panamBB", "real": [775.0, 615.0, 564.2, 520.3, 483.1]}, {"name": "瓦尔帕莱索", "nation": "泛美", "cal": 381, "mass": 1002.0, "v0": 804, "K": 2400, "drag": 0.361, "ap": 12500, "he": null, "fam": "standard", "real": [810.0, 576.3, 508.0, 451.9, 407.3]}, {"name": "武尊", "nation": "日本", "cal": 410, "mass": 700.0, "v0": 870, "K": 2996, "drag": 0.273, "ap": 10800, "he": 6500, "fam": "standard", "real": [813.8, 530.7, 452.3, 390.8, 344.1]}, {"name": "彼得罗巴甫洛夫斯克", "nation": "苏联", "cal": 220, "mass": 207.0, "v0": 995, "K": 2950, "drag": 0.255, "ap": 6350, "he": 3050, "fam": "standard", "real": [809.9, 548.2, 472.2, 411.2, 363.0]}, {"name": "古斯塔夫大帝", "nation": "欧洲", "cal": 381, "mass": 1116.0, "v0": 750, "K": 2203, "drag": 0.298, "ap": 12850, "he": 5100, "fam": "standard", "real": [727.6, 566.3, 515.3, 472.2, 436.2]}, {"name": "施里芬", "nation": "德国", "cal": 420, "mass": 1050.0, "v0": 835, "K": 2300, "drag": 0.244, "ap": 12950, "he": null, "fam": "germDyn", "real": [761.0, 582.4, 527.3, 479.9, 440.2]}, {"name": "五月二十五日 T5", "nation": "泛美", "cal": 190, "mass": 85.5, "v0": 936, "K": 2468, "drag": 0.321, "ap": 4150, "he": 2050, "fam": "panamCR", "real": null, "est": true}, {"name": "因豪马 T6", "nation": "泛美", "cal": 203, "mass": 125.5, "v0": 814, "K": 2468, "drag": 0.321, "ap": 4750, "he": 2200, "fam": "panamCR", "real": null, "est": true}, {"name": "埃拉苏里斯总统 T7", "nation": "泛美", "cal": 203, "mass": 125.4, "v0": 840, "K": 2468, "drag": 0.321, "ap": 4800, "he": 2200, "fam": "panamCR", "real": null, "est": true}, {"name": "哈瓦那 T8", "nation": "泛美", "cal": 220, "mass": 134.2, "v0": 965, "K": 2882, "drag": 0.27, "ap": 5200, "he": 2350, "fam": "panamCR", "real": null, "est": true}, {"name": "圭梅斯将军 T9", "nation": "泛美", "cal": 203, "mass": 119.3, "v0": 900, "K": 2468, "drag": 0.321, "ap": 4800, "he": 2200, "fam": "panamCR", "real": null, "est": true}, {"name": "萨尔瓦多 T10", "nation": "泛美", "cal": 203, "mass": 124.0, "v0": 853, "K": 2468, "drag": 0.321, "ap": 4800, "he": 2200, "fam": "panamCR", "real": null, "est": true}, {"name": "布兰科·恩卡拉达 S", "nation": "泛美", "cal": 210, "mass": 138.8, "v0": 870, "K": 2468, "drag": 0.321, "ap": 5100, "he": 2250, "fam": "panamCR", "real": null, "est": true}, {"name": "施瓦本 T11", "nation": "德国", "cal": 533, "mass": 2200.0, "v0": 820, "K": 2050, "drag": 0.205, "ap": 23300, "he": 6700, "fam": "germDyn", "real": null, "est": true}, {"name": "塞德利茨 T11", "nation": "德国", "cal": 450, "mass": 1325.3, "v0": 831, "K": 2434, "drag": 0.32, "ap": 14400, "he": 5400, "fam": "germDyn", "real": null, "est": true}, {"name": "洛林 T10", "nation": "德国", "cal": 380, "mass": 800.0, "v0": 820, "K": 2434, "drag": 0.2763, "ap": 11600, "he": null, "fam": "germDyn", "real": null, "est": true}, {"name": "汉诺威 T11", "nation": "德国", "cal": 483, "mass": 1734.0, "v0": 810, "K": 2050, "drag": 0.32, "ap": 17300, "he": 5500, "fam": "germDyn", "real": null, "est": true}];
-const TYP = [{"max": 130, "mass": 33, "v0": 861, "K": 1700, "drag": 0.234}, {"max": 160, "mass": 51, "v0": 870, "K": 2258, "drag": 0.321}, {"max": 210, "mass": 125, "v0": 845, "K": 2468, "drag": 0.321}, {"max": 260, "mass": 207, "v0": 900, "K": 2882, "drag": 0.27}, {"max": 330, "mass": 415, "v0": 865, "K": 2432, "drag": 0.283}, {"max": 400, "mass": 800, "v0": 820, "K": 2434, "drag": 0.314}, {"max": 460, "mass": 1157, "v0": 788, "K": 2539, "drag": 0.299}, {"max": 999, "mass": 2336, "v0": 765, "K": 2050, "drag": 0.308}];
-const NATION = {"美国": 1.0, "日本": 1.156, "英国": 1.121, "泛亚": 1.018, "法国": 1.007, "苏联": 1.006, "英联邦": 1.001, "泛美": 0.998, "欧洲": 0.995, "荷兰": 0.995, "西班牙": 0.986, "意大利": 0.981, "德国": 0.825};
-const FAM = {standard:{ap:1,he:1}, panamCR:{ap:1.02,he:0.778}, panamBB:{ap:0.90,he:1},
-             germCL:{ap:1.20,he:1}, old152:{ap:0.80,he:1}, germCA:{ap:1.15,he:1}, dutch128:{ap:1.24,he:1},
-             germDyn:{ap:'dyn',he:1}};
-// 德系 AP 加成随口径衰减：150mm ×1.28 → 406mm ×1.02 → 460+ ×1.01
-const germAp = cal => 1 + 0.28 * Math.exp(-(cal - 150) / 105);
-const famAp = (f, cal) => (f.ap === 'dyn' ? germAp(cal) : f.ap);
-
-const $ = id => document.getElementById(id);
-const pen0 = o => 1e-7 * Math.pow(o.mass, 0.69) * Math.pow(o.v0, 1.38) / Math.pow(o.cal/1000, 1.07) * o.K;
-const cCoef = o => 6582 * Math.pow(o.drag * Math.pow(o.cal/1000, 2) / o.mass, 1.25);
-const penAt = (o, x) => pen0(o) / Math.pow(1 + cCoef(o) * x, 1.38);
-const timeAt = (o, x) => (x + cCoef(o) * x * x / 2) / o.v0 * 1000;
-const r50 = v => Math.round(v / 50) * 50;
-const apRaw = (o, f) => 46.6468 * Math.pow(o.mass, 0.4767) * Math.pow(o.v0, 0.3432) * (f || 1);
-const heRaw = (o, nat, f) => 13.6048 * Math.pow(o.cal, 1.0049) * (NATION[nat] || 1) * (f || 1);
-const sapRaw = o => 2.6758 * Math.pow(o.cal, 1.4211);
-const massTyp = cal => 16584.774 * Math.pow(cal / 1000, 3.07);
-const typOf = cal => TYP.find(t => cal <= t.max) || TYP[TYP.length-1];
-
-const read = () => ({
-  cal: +$('cal').value || 0, mass: +$('mass').value || 0, v0: +$('v0').value || 0,
-  K: +$('K').value || 0, drag: +$('drag').value || 0,
-  dist: +$('dist').value || 0, nation: $('nation').value, fam: $('fam').value || 'standard'
-});
-
-let curReal = null;
-
-function render(){
-  const o = read();
-  if (!(o.cal > 0 && o.mass > 0 && o.v0 > 0 && o.K > 0 && o.drag > 0)) return;
-  const f = FAM[o.fam] || FAM.standard;
-  const p0 = pen0(o), px = penAt(o, o.dist);
-  const fa = famAp(f, o.cal);
-  const ap = apRaw(o, fa), he = heRaw(o, o.nation, f.he), sap = sapRaw(o);
-
-  $('oPen0').innerHTML = p0.toFixed(0) + '<span class="u">mm</span>';
-  $('oPenX').innerHTML = px.toFixed(0) + '<span class="u">mm</span>';
-  $('oPenXn').textContent = o.dist.toFixed(1) + ' km · 衰减 ' + (px/p0*100).toFixed(0) + '%';
-
-  $('oAp').innerHTML = r50(ap).toLocaleString();
-  $('oApn').textContent = ap.toFixed(0) + ' → 取整 ' + r50(ap) +
-    (fa !== 1 ? ' · 家族 ×' + fa.toFixed(2) + (f.ap === 'dyn' ? '（随口径）' : '') : '');
-  $('oHe').innerHTML = r50(he).toLocaleString();
-  $('oHen').textContent = he.toFixed(0) + ' → ' + r50(he) + ' · ' + o.nation +
-    ' ×' + (NATION[o.nation]||1).toFixed(3) + (f.he !== 1 ? ' · 家族 ×' + f.he : '');
-  $('oSap').innerHTML = r50(sap).toLocaleString();
-  $('oSapn').textContent = 'SAP/AP = ' + (sap / apRaw(o, 1)).toFixed(2) +
-    (sap / apRaw(o, 1) < 0.99 ? '（SAP 反而更低）' : '');
-  $('oTime').innerHTML = timeAt(o, o.dist).toFixed(2) + '<span class="u">s</span>';
-  $('oTimeN').textContent = 'c = ' + cCoef(o).toFixed(5) + ' /km';
-
-  const dists = [0, 5, 10, 14, 18, 22, 26, 30];
-  document.querySelector('#tbl tbody').innerHTML =
-    '<tr><td>穿深 mm</td>' + dists.map(x => '<td>' + penAt(o, x).toFixed(0) + '</td>').join('') + '</tr>' +
-    '<tr><td>落弹 s</td>' + dists.map(x => '<td>' + timeAt(o, x).toFixed(2) + '</td>').join('') + '</tr>';
-
-  draw(o);
-}
-
-function draw(o){
-  const cv = $('chart'), dpr = window.devicePixelRatio || 1;
-  const W = cv.clientWidth, H = cv.clientHeight;
-  cv.width = W * dpr; cv.height = H * dpr;
-  const g = cv.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0);
-  g.clearRect(0,0,W,H);
-
-  const L=56,R=18,T=18,B=34, xmax=30;
-  const p0 = pen0(o);
-  let ymax = Math.max(p0 * 1.05, 100); ymax = Math.ceil(ymax/100)*100;
-  const sx = x => L + (x / xmax) * (W - L - R);
-  const sy = y => H - B - (y / ymax) * (H - T - B);
-
-  g.strokeStyle='#1e2c42'; g.lineWidth=1; g.font='11px "Segoe UI",sans-serif'; g.fillStyle='#7d92ab';
-  g.textAlign='right';
-  for (let i=0;i<=5;i++){
-    const y = ymax*i/5, yy = sy(y);
-    g.beginPath(); g.moveTo(L, yy); g.lineTo(W-R, yy); g.stroke();
-    g.fillText(Math.round(y), L-8, yy+4);
-  }
-  g.textAlign='center';
-  for (let x=0;x<=xmax;x+=5){
-    const xx = sx(x);
-    g.beginPath(); g.moveTo(xx, T); g.lineTo(xx, H-B); g.stroke();
-    g.fillText(x + (x===xmax?' km':''), xx, H-B+18);
-  }
-  g.textAlign='left';
-
-  g.beginPath();
-  for (let x=0;x<=xmax;x+=0.25){
-    const xx=sx(x), yy=sy(penAt(o,x));
-    x===0 ? g.moveTo(xx,yy) : g.lineTo(xx,yy);
-  }
-  g.strokeStyle='#4ea8de'; g.lineWidth=2.5; g.stroke();
-
-  g.lineTo(sx(xmax), sy(0)); g.lineTo(sx(0), sy(0)); g.closePath();
-  const grad = g.createLinearGradient(0,T,0,H-B);
-  grad.addColorStop(0,'rgba(78,168,222,.22)'); grad.addColorStop(1,'rgba(78,168,222,0)');
-  g.fillStyle = grad; g.fill();
-
-  if (curReal){
-    const xs=[0,10,14,18,22];
-    curReal.forEach((v,i)=>{
-      g.beginPath(); g.arc(sx(xs[i]), sy(v), 4, 0, Math.PI*2);
-      g.fillStyle='#f4a261'; g.fill();
-    });
-  }
-
-  const x = Math.min(o.dist, xmax);
-  g.setLineDash([5,5]); g.strokeStyle='#e05c4b'; g.lineWidth=1.5;
-  g.beginPath(); g.moveTo(sx(x), T); g.lineTo(sx(x), H-B); g.stroke(); g.setLineDash([]);
-  g.beginPath(); g.arc(sx(x), sy(penAt(o, x)), 5, 0, Math.PI*2);
-  g.fillStyle='#e05c4b'; g.fill();
-}
-
-function fillTypical(){
-  const cal = +$('cal').value || 0;
-  const t = typOf(cal);
-  $('mass').value = t.mass; $('v0').value = t.v0; $('K').value = t.K; $('drag').value = t.drag;
-}
-
-const sel = $('preset');
-PRESETS.forEach((p,i)=>{
-  const op = document.createElement('option');
-  op.value = i;
-  op.textContent = p.name + ' · ' + p.cal + 'mm' + (p.est ? '（弹重估算）' : '');
-  sel.appendChild(op);
-});
-sel.addEventListener('change', ()=>{
-  const i = sel.value;
-  if (i === ''){ curReal = null; render(); return; }
-  const p = PRESETS[+i];
-  $('cal').value = p.cal; $('mass').value = p.mass; $('v0').value = p.v0;
-  $('K').value = p.K; $('drag').value = p.drag; $('nation').value = p.nation;
-  $('fam').value = p.fam;
-  curReal = p.real || null;
-  render();
-});
-
-['cal','mass','v0','K','drag','dist','nation','fam'].forEach(id=>{
-  ['input','change'].forEach(ev => $(id).addEventListener(ev, ()=>{ curReal = null; render(); }));
-});
-$('autoBtn').addEventListener('click', ()=>{ fillTypical(); curReal = null; sel.value=''; render(); });
-$('calcBtn').addEventListener('click', render);
-window.addEventListener('resize', ()=>draw(read()));
-
-// ---------------- 从 solver.html 带参进来 ----------------
-(function fromQuery(){
-  const q = new URLSearchParams(location.search);
-  if (!q.has('mass')) return;
-  const set = (id, v) => { if (v !== null && v !== '') $(id).value = v; };
-  set('cal', q.get('cal')); set('mass', q.get('mass')); set('v0', q.get('v0'));
-  set('K', q.get('K')); set('drag', q.get('drag'));
-  set('nation', q.get('nation')); set('fam', q.get('fam'));
-  if (q.get('dist')) $('dist').value = q.get('dist');
-  sel.value = ''; curReal = null;
-})();
-
-render();
-</script>
 </body>
 </html>

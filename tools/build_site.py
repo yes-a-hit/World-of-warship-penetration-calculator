@@ -1,9 +1,5 @@
 # -*- coding: utf-8 -*-
-"""生成 World of Warships 火炮计算器（index.html + solver.html）
-
-这是作者本地的工作流脚本，读的是解析后的中间产物 CSV（out_wows/pen_raw.csv、dmg_raw.csv），
-那些 CSV 由 data/ 里两个 txt 解析得到。要复现：先写解析脚本生成 CSV，再把 OUT / SITE 改成你的路径。
-"""
+"""生成 World of Warships 火炮计算器（单文件 HTML）"""
 import io, json, os
 import pandas as pd, numpy as np
 
@@ -143,7 +139,7 @@ footer{max-width:1180px;margin:0 auto;padding:0 20px 40px;color:#6e8299;font-siz
 <header>
   <h1>World of <span>Warships</span> 火炮计算器</h1>
   <div class="sub">638 门炮 · 631 艘船 · 纯数据拟合，误差 1.9%（穿深）/ 0.4%（AP 标伤）</div>
-  <div class="sub" style="margin-top:8px"><a href="solver.html" style="color:var(--accent);text-decoration:none">反推器：从标伤倒算弹重 →</a></div>
+  <div class="sub" style="margin-top:8px"><a href="index.html" style="color:var(--dim);text-decoration:none">← 首页</a>　·　<a href="solver.html" style="color:var(--accent);text-decoration:none">反推器：从标伤倒算弹重 →</a></div>
 </header>
 
 <div class="wrap">
@@ -439,7 +435,7 @@ NATION = {"美国": 1.000, "日本": 1.156, "英国": 1.121, "泛亚": 1.018, "�
           "西班牙": 0.986, "意大利": 0.981, "德国": 0.825}
 
 html = build(TPL)
-io.open(os.path.join(SITE, "index.html"), "w", encoding="utf-8").write(html)
+io.open(os.path.join(SITE, "calc.html"), "w", encoding="utf-8").write(html)
 css = html.split("<style>")[1].split("</style>")[0]
 
 SOLVER = r"""<!DOCTYPE html>
@@ -454,7 +450,7 @@ SOLVER = r"""<!DOCTYPE html>
 <header>
   <h1>反推器 <span>Solver</span></h1>
   <div class="sub">开发日志只给「口径 + 初速 + 标伤」—— 弹重、硬度、风阻都能倒着算</div>
-  <div class="sub" style="margin-top:8px"><a href="index.html" style="color:var(--accent);text-decoration:none">← 回到计算器</a></div>
+  <div class="sub" style="margin-top:8px"><a href="calc.html" style="color:var(--accent);text-decoration:none">← 回到计算器</a></div>
 </header>
 
 <div class="wrap" style="grid-template-columns:1fr 1fr;max-width:980px">
@@ -595,7 +591,7 @@ $('rGo').addEventListener('click', ()=>{
     cal: last.cal, mass: last.m.toFixed(1), v0: last.v0,
     K: last.K, drag: last.drag, nation: last.nation, fam: last.key, dist: 15
   });
-  location.href = 'index.html?' + q.toString();
+  location.href = 'calc.html?' + q.toString();
 });
 ['rCal','rV0','rAp'].forEach(id => $(id).addEventListener('input', reverse));
 $('rFam').addEventListener('change', reverse);
@@ -610,3 +606,120 @@ solver = (SOLVER.replace("__CSS__", css)
                 .replace("__NATION__", json.dumps(NATION, ensure_ascii=False)))
 io.open(os.path.join(SITE, "solver.html"), "w", encoding="utf-8").write(solver)
 print("wrote index.html %d chars, solver.html %d chars, %d presets" % (len(html), len(solver), len(presets)))
+
+LANDING = r"""<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WoWS 火炮数据实验室</title>
+<meta name="description" content="从 638 门炮的实测数据反推战舰世界的穿深与标伤公式">
+<style>__CSS__
+.hero{text-align:center;padding:64px 20px 8px}
+.hero h1{font-size:clamp(30px,5vw,52px);margin:0;letter-spacing:.04em}
+.hero h1 em{font-style:normal;color:var(--accent)}
+.hero p{color:var(--dim);margin:16px auto 0;max-width:640px;font-size:15px;line-height:1.9}
+.stats{display:flex;justify-content:center;gap:44px;flex-wrap:wrap;margin:36px 0 8px}
+.stats div{text-align:center}
+.stats b{display:block;font-size:26px;color:var(--txt);font-variant-numeric:tabular-nums}
+.stats span{font-size:12px;color:var(--dim);letter-spacing:.12em}
+.nav{max-width:980px;margin:26px auto 0;padding:0 20px;display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:760px){.nav{grid-template-columns:1fr}}
+a.big{display:block;text-decoration:none;color:inherit;background:linear-gradient(180deg,rgba(34,52,78,.75),rgba(16,26,42,.95));
+  border:1px solid var(--line);border-radius:16px;padding:26px 24px;transition:.18s;position:relative;overflow:hidden}
+a.big:hover{border-color:#3c86bd;transform:translateY(-3px);box-shadow:0 18px 40px rgba(0,0,0,.4)}
+a.big .tag{font-size:11px;letter-spacing:.18em;color:var(--accent)}
+a.big h3{margin:8px 0 8px;font-size:22px}
+a.big p{margin:0;color:var(--dim);font-size:13.5px;line-height:1.8}
+a.big .go{position:absolute;right:20px;bottom:16px;color:var(--accent);font-size:13px}
+.sec{max-width:980px;margin:56px auto 0;padding:0 20px}
+.sec h2{font-size:13px;letter-spacing:.18em;color:var(--dim);font-weight:600;margin:0 0 16px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.fact{background:#0c1724;border:1px solid var(--line);border-radius:12px;padding:16px 18px;font-size:13.5px;line-height:1.85}
+.fact b{color:var(--accent2);display:block;margin-bottom:6px;font-size:13px}
+.gal{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.gal a{display:block;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#0c1724;text-decoration:none}
+.gal img{width:100%;height:200px;object-fit:contain;display:block;background:#0b1622;padding:8px}
+.gal span{display:block;padding:9px 12px;font-size:12.5px;color:var(--dim)}
+.gal a:hover span{color:var(--accent)}
+.links{display:flex;gap:22px;flex-wrap:wrap;margin:14px 0 0}
+.links a{color:var(--accent);text-decoration:none;font-size:13.5px}
+.links a:hover{text-decoration:underline}
+</style>
+</head>
+<body>
+<div class="hero">
+  <h1>WoWS <em>火炮数据实验室</em></h1>
+  <p>638 门炮、631 艘船的实测数据，纯拟合反推战舰世界的穿深与三弹种标伤。
+     没有扒代码、没有解包，只有一个式子对一对数据。</p>
+  <div class="stats">
+    <div><b>638</b><span>门 AP 炮</span></div>
+    <div><b>697</b><span>艘船</span></div>
+    <div><b>1.90%</b><span>穿深 MAPE</span></div>
+    <div><b>0.40%</b><span>AP 标伤中位误差</span></div>
+  </div>
+</div>
+
+<div class="nav">
+  <a class="big" href="calc.html">
+    <div class="tag">CALCULATOR</div>
+    <h3>火炮计算器</h3>
+    <p>输入口径 / 弹重 / 初速 / 硬度 / 风阻，得到 0–30km 的穿深曲线、落弹时间，以及 AP / HE / SAP 三种标伤。</p>
+    <span class="go">打开 →</span>
+  </a>
+  <a class="big" href="solver.html">
+    <div class="tag">SOLVER</div>
+    <h3>反推器</h3>
+    <p>开发日志只给「口径 + 初速 + 标伤」时，用它倒算弹重，再一键带进计算器出曲线。</p>
+    <span class="go">打开 →</span>
+  </a>
+</div>
+
+<div class="sec">
+  <h2>四条结论</h2>
+  <div class="facts">
+    <div class="fact"><b>AP 跟的不是口径</b>
+      口径、弹重、初速一起回归，口径项系数是 −0.02 ≈ 0：AP 标伤 <code>46.647·m^0.4767·v^0.3432</code>，因为 <code>m ∝ d^3.07</code>，口径早就藏在弹重里。</div>
+    <div class="fact"><b>HE 恰好相反</b>
+      加弹重、初速毫无改善，HE 是装药逻辑：<code>13.605·cal^1.0049 × 国别</code>（德国 0.825、日本 1.156）。</div>
+    <div class="fact"><b>SAP 不是 AP 的倍数</b>
+      同舰 SAP/AP 在 305mm 只有 0.97、381mm 恰好 1.00、152mm 能到 1.28 —— 它自己一套口径律 <code>2.676·cal^1.4211</code>。</div>
+    <div class="fact"><b>德系 AP 随口径衰减</b>
+      <code>×[1+0.28·e^(−(cal−150)/105)]</code>：150mm +28%，406mm 以上只剩 +1~2%。战列的高 AP 其实来自弹重本身。</div>
+  </div>
+</div>
+
+<div class="sec">
+  <h2>图表</h2>
+  <div class="gal">
+    <a href="docs/figs/fig1_pen_vs_distance.png"><img src="docs/figs/fig1_pen_vs_distance.png" alt=""><span>穿深随距离衰减：实测点 vs 公式曲线</span></a>
+    <a href="docs/figs/fig2_pen_parity.png"><img src="docs/figs/fig2_pen_parity.png" alt=""><span>穿深预测 vs 实测（638 门 × 5 个距离，MAPE 1.62%）</span></a>
+    <a href="docs/figs/fig4_c_collapse.png"><img src="docs/figs/fig4_c_collapse.png" alt=""><span>衰减系数 c 的物理坍缩：c ∝ (风阻·d²/m)^1.25</span></a>
+    <a href="docs/figs/fig5_ap_vs_mass.png"><img src="docs/figs/fig5_ap_vs_mass.png" alt=""><span>AP 标伤 vs 弹重：弹重才是驱动量</span></a>
+    <a href="docs/figs/fig3_damage_caliber.png"><img src="docs/figs/fig3_damage_caliber.png" alt=""><span>三种炮弹标伤 vs 口径</span></a>
+    <a href="docs/figs/fig6_weird_shells.png"><img src="docs/figs/fig6_weird_shells.png" alt=""><span>口径式 vs 弹重式：同一批「怪弹」的误差</span></a>
+    <a href="docs/figs/fig7_panamax.png"><img src="docs/figs/fig7_panamax.png" alt=""><span>泛美战列 AP：四舰 −10%，两舰不受影响</span></a>
+    <a href="docs/figs/fig8_german_ap.png"><img src="docs/figs/fig8_german_ap.png" alt=""><span>德系 AP 加成随口径衰减</span></a>
+  </div>
+</div>
+
+<div class="sec">
+  <h2>更多</h2>
+  <div class="links">
+    <a href="https://github.com/yes-a-hit/World-of-warship-penetration-calculator/blob/main/docs/report.md">完整分析报告（Markdown）</a>
+    <a href="https://github.com/yes-a-hit/World-of-warship-penetration-calculator/blob/main/docs/formula.py">Python 实现 formula.py</a>
+    <a href="https://github.com/yes-a-hit/World-of-warship-penetration-calculator">GitHub 仓库</a>
+  </div>
+</div>
+
+<footer style="margin-top:56px">
+  非官方项目，与 Wargaming 无关。数据来自公开的炮弹/舰船表，拟合方法为对数空间 Huber 稳健回归 + 逐炮网格拟合。
+  标伤一律取整到 50，这也是残差的主要来源。
+</footer>
+</body>
+</html>
+"""
+
+landing = (LANDING.replace("__CSS__", css))
+io.open(os.path.join(SITE, "index.html"), "w", encoding="utf-8").write(landing)
+print("wrote landing index.html %d chars" % len(landing))

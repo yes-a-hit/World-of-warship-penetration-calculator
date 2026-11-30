@@ -97,7 +97,8 @@
 仓库：<https://github.com/yes-a-hit/World-of-warship-penetration-calculator>
 
 ```
-index.html     计算器（直接双击打开）
+index.html     导航首页
+calc.html      火炮计算器（穿深曲线 + 三弹种标伤）
 solver.html    反推器：从标伤倒算弹重
 preview.png    页面截图
 docs/report.md 完整分析报告（公式推导、族比较、误差、特例）
@@ -110,7 +111,7 @@ tools/build_site.py  生成 index.html 的工作流脚本（路径需按本地�
 开启 GitHub Pages：仓库 **Settings → Pages → Source = Deploy from a branch → main / (root)**，
 之后访问 `https://yes-a-hit.github.io/World-of-warship-penetration-calculator/`。
 
-单文件、零依赖，也能直接丢到任何静态托管（Vercel / Netlify / Cloudflare Pages / 自己 nginx）。
+纯静态、零依赖、零构建：三个 HTML 直接就能打开。也能丢到任何静态托管（Vercel / Netlify / Cloudflare Pages / 自己 nginx）。
 
 ## 精度与边界
 
