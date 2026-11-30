@@ -59,6 +59,11 @@ footer{max-width:1180px;margin:0 auto;padding:0 20px 40px;color:#6e8299;font-siz
 .pick{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
 .pick button{flex:0 0 auto;padding:8px 14px;font-size:13.5px}
 .pick button.on{background:linear-gradient(180deg,#2f6f9e,#1f4d70);border-color:#3c86bd;color:#fff}
+.rows{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;margin-top:10px}
+.rows input{width:100%}
+.rowhead{display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:11.5px;color:var(--dim);margin-top:12px}
+.act{display:flex;gap:10px;margin-top:12px}
+.act button{flex:1}
 </style>
 </head>
 <body>
@@ -72,7 +77,7 @@ footer{max-width:1180px;margin:0 auto;padding:0 20px 40px;color:#6e8299;font-siz
   </div>
 </header>
 
-<div class="wrap" style="grid-template-columns:340px 1fr;max-width:1180px">
+<div class="wrap" style="grid-template-columns:360px 1fr;max-width:1200px">
   <div>
     <div class="card">
       <h2>选一发弹</h2>
@@ -86,6 +91,59 @@ footer{max-width:1180px;margin:0 auto;padding:0 20px 40px;color:#6e8299;font-siz
         <div class="stat"><div class="k">最大单点</div><div class="v" id="oMax">—</div><div class="note">最差那一个</div></div>
       </div>
       <div class="hint" id="oInfo"></div>
+    </div>
+
+    <div class="card" style="border-color:#3c6f9b">
+      <h2>反推：输入实测穿深</h2>
+      <div class="hint" style="margin:0 0 10px;font-size:12.5px">
+        给「口径 / 弹重 / 初速」和若干「距离–垂直穿深」，反解 K 与风阻。留空的点会被跳过。
+      </div>
+      <div class="rows">
+        <div><div class="k" style="font-size:11.5px;color:var(--dim);margin-bottom:4px">口径 (mm)</div><input id="fCal" value="122"></div>
+        <div><div class="k" style="font-size:11.5px;color:var(--dim);margin-bottom:4px">弹重 (kg)</div><input id="fMass" value="25"></div>
+        <div><div class="k" style="font-size:11.5px;color:var(--dim);margin-bottom:4px">初速 (m/s)</div><input id="fV0" value="781"></div>
+        <div></div>
+      </div>
+      <div class="rowhead"><span>距离 (m)</span><span>垂直穿深 (mm)</span></div>
+      <div class="rows" id="pts"></div>
+      <div class="act">
+        <button class="primary" id="fitBtn">反推 K 与风阻</button>
+        <button id="clrBtn">回到预设</button>
+      </div>
+      <div class="hint" id="fitOut" style="margin-top:12px">还没有数据。</div>
+    </div>
+  </div>
+
+  <div>
+    <div class="card">
+      <h2>穿深 — 距离</h2>
+      <canvas id="chart"></canvas>
+      <div class="legend">
+        <span><i style="background:#4ea8de"></i>模型曲线</span>
+        <span><i style="background:#f4a261"></i>实测点</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>逐点对照</h2>
+      <table id="tbl">
+        <thead></thead>
+        <tbody></tbody>
+      </table>
+      <div class="hint" style="margin-top:10px">误差 = 模型 / 实测 − 1。3 km 那一点是外推，误差会明显变大。</div>
+    </div>
+
+    <div class="card">
+      <h2>K 是什么</h2>
+      <div class="hint" style="font-size:12.5px">
+        K 不是「炮弹硬度」，是<b>综合修正值</b>：弹体钢材硬度、热处理、装药量（弹体被掏空多少）、
+        弹头构型（尖头 / 钝头）、有没有被帽，全都压在这一个数里。<br><br>
+        所以同一门口径相同的炮，不同的弹会拿到完全不同的 K：
+        BR-471B（钝头被帽，战时软钢）1954、BR-471（尖头无被帽）2016、
+        BR-471D（战后带帽，工艺改善）2368。<br><br>
+        换句话说：<b>K 高 = 这发弹更「耐磨」</b>，同样的口径与速度能多啃几毫米钢板，
+        跟它是不是「硬」只是间接相关。
+      </div>
     </div>
 
     <div class="card">
@@ -112,26 +170,6 @@ footer{max-width:1180px;margin:0 auto;padding:0 20px 40px;color:#6e8299;font-siz
       </div>
     </div>
   </div>
-
-  <div>
-    <div class="card">
-      <h2>穿深 — 距离</h2>
-      <canvas id="chart"></canvas>
-      <div class="legend">
-        <span><i style="background:#4ea8de"></i>模型曲线</span>
-        <span><i style="background:#f4a261"></i>射表实测点</span>
-      </div>
-    </div>
-
-    <div class="card">
-      <h2>逐点对照</h2>
-      <table id="tbl">
-        <thead></thead>
-        <tbody></tbody>
-      </table>
-      <div class="hint" style="margin-top:10px">误差 = 模型 / 实测 − 1。3 km 那一点是外推，误差会明显变大。</div>
-    </div>
-  </div>
 </div>
 
 <footer>
@@ -142,44 +180,134 @@ footer{max-width:1180px;margin:0 auto;padding:0 20px 40px;color:#6e8299;font-siz
 <script>
 const SHELLS = [{"name": "BR-471B", "kind": "APHEBC 钝头被帽", "cal": 122, "mass": 25.0, "v0": 781, "xs": [0.1, 0.3, 0.5, 1.0, 1.5, 2.0, 3.0], "table": [165, 160, 155, 145, 135, 125, 105], "K": 1954, "drag": 0.27, "pred": [165.1, 159.9, 155.0, 143.7, 133.8, 125.0, 110.1], "mape": 0.97, "maxerr": 4.86, "pen0": 167.9}, {"name": "BR-471", "kind": "APHE 尖头", "cal": 122, "mass": 25.0, "v0": 781, "xs": [0.1, 0.3, 0.5, 1.0, 1.5, 2.0, 3.0], "table": [164, 157, 150, 130, 115, 100, 75], "K": 2016, "drag": 0.48, "pred": [167.5, 157.1, 147.7, 128.1, 112.5, 100.0, 81.0], "mape": 2.21, "maxerr": 8.06, "pen0": 173.2}, {"name": "BR-471D", "kind": "APCBC 尖头带帽", "cal": 122, "mass": 25.0, "v0": 781, "xs": [0.5, 1.0, 1.5, 2.0, 3.0], "table": [185, 170, 155, 145, 125], "K": 2368, "drag": 0.309, "pred": [185.2, 169.6, 156.1, 144.4, 125.0], "mape": 0.3, "maxerr": 0.71, "pen0": 203.4}];
 const $ = id => document.getElementById(id);
-let cur = 0;
+let cur = 0, custom = null;
+const active = () => custom || SHELLS[cur];
 
-const pen0 = s => 1e-7 * Math.pow(s.mass, 0.69) * Math.pow(s.v0, 1.38) / Math.pow(s.cal/1000, 1.07) * s.K;
+const pen0f = (cal, m, v, K) => 1e-7 * Math.pow(m, 0.69) * Math.pow(v, 1.38) / Math.pow(cal/1000, 1.07) * K;
 const cOf = s => 6582 * Math.pow(s.drag * Math.pow(s.cal/1000, 2) / s.mass, 1.25);
-const penAt = (s, x) => pen0(s) / Math.pow(1 + cOf(s) * x, 1.38);
+const penAt = (s, x) => pen0f(s.cal, s.mass, s.v0, s.K) / Math.pow(1 + cOf(s) * x, 1.38);
 
+/* ---------- 拟合 ---------- */
+function mapeAt(cal, m, v, K, drag, pts){
+  const c = 6582 * Math.pow(drag * Math.pow(cal/1000, 2) / m, 1.25);
+  const p0 = pen0f(cal, m, v, K);
+  let e = 0;
+  for (const q of pts) e += Math.abs(p0 / Math.pow(1 + c * q.x, 1.38) / q.pen - 1);
+  return e / pts.length;
+}
+
+function fit(cal, m, v, pts){
+  if (pts.length === 1){
+    // 只有一个点：风阻定死，只解 K
+    const drag = 0.30, q = pts[0];
+    let lo = 1e-3, hi = 1e4;
+    for (let i = 0; i < 200; i++){
+      const mid = Math.sqrt(lo * hi);
+      const p = pen0f(cal, m, v, mid) / Math.pow(1 + 6582 * Math.pow(drag * Math.pow(cal/1000,2)/m, 1.25) * q.x, 1.38);
+      if (p < q.pen) lo = mid; else hi = mid;
+    }
+    return { K: Math.sqrt(lo*hi), drag: drag, mape: mapeAt(cal, m, v, Math.sqrt(lo*hi), drag, pts) * 100 };
+  }
+  let best = null;
+  for (let K = 600; K <= 4000; K += 6){
+    for (let d = 0.05; d <= 0.70001; d += 0.004){
+      const e = mapeAt(cal, m, v, K, d, pts);
+      if (!best || e < best.e) best = { e, K, d };
+    }
+  }
+  let b2 = best;
+  for (let K = Math.max(100, best.K - 6); K <= best.K + 6; K += 1){
+    for (let d = Math.max(0.02, best.d - 0.004); d <= best.d + 0.0041; d += 0.0005){
+      const e = mapeAt(cal, m, v, K, d, pts);
+      if (e < b2.e) b2 = { e, K, d };
+    }
+  }
+  return { K: b2.K, drag: b2.d, mape: b2.e * 100 };
+}
+
+/* ---------- 输入行 ---------- */
+const DEFAULTS = [[500, 155], [1000, 145], [1500, 135], [2000, 125], [3000, 105]];
+
+function buildRows(){
+  const box = $('pts');
+  box.innerHTML = '';
+  DEFAULTS.forEach(([x, p], i) => {
+    const di = document.createElement('input'); di.value = x; di.id = 'd' + i; di.style.width = '100%';
+    const pi = document.createElement('input'); pi.value = p; pi.id = 'p' + i; pi.style.width = '100%';
+    box.appendChild(di); box.appendChild(pi);
+  });
+}
+
+function readPts(){
+  const pts = [];
+  DEFAULTS.forEach((_, i) => {
+    const x = parseFloat($('d' + i).value), p = parseFloat($('p' + i).value);
+    if (isFinite(x) && isFinite(p) && x > 0 && p > 0) pts.push({ x: x / 1000, pen: p });
+  });
+  return pts;
+}
+
+function doFit(){
+  const cal = parseFloat($('fCal').value), m = parseFloat($('fMass').value), v = parseFloat($('fV0').value);
+  const pts = readPts();
+  if (!(cal > 0 && m > 0 && v > 0)){ $('fitOut').innerHTML = '口径 / 弹重 / 初速 要填正数。'; return; }
+  if (!pts.length){ $('fitOut').innerHTML = '至少要填一个「距离 + 穿深」。'; return; }
+
+  const r = fit(cal, m, v, pts);
+  const s = { name: '你的弹', kind: cal + ' mm · ' + m + ' kg · ' + v + ' m/s', cal, mass: m, v0: v,
+              K: Math.round(r.K), drag: Math.round(r.drag * 1000) / 1000,
+              xs: pts.map(q => q.x), table: pts.map(q => q.pen) };
+  const p0 = pen0f(cal, m, v, s.K);
+  s.pen0 = Math.round(p0 * 10) / 10;
+  s.mape = Math.round(r.mape * 100) / 100;
+  s.maxerr = Math.round(Math.max(...pts.map(q => Math.abs(p0 / Math.pow(1 + cOf(s) * q.x, 1.38) / q.pen - 1))) * 1000) / 10;
+
+  custom = s;
+  render();
+
+  const n = pts.length;
+  let tip;
+  if (n === 1) tip = '只有 1 个点：K 与风阻无法分离，风阻按 0.30 固定，K 只是等效值。';
+  else if (n === 2) tip = '2 个点刚好够定两个参数，但任何一个点测偏都会把 K 和风阻带歪。';
+  else if (n <= 4) tip = n + ' 个点：参数已经稳了，继续加点主要在压误差。';
+  else tip = n + ' 个点：拟合很稳，剩下的误差基本是射表本身的口径差。';
+  $('fitOut').innerHTML =
+    'K = <b style="color:var(--accent2)">' + s.K + '</b>　风阻 = <b style="color:var(--accent2)">' + s.drag.toFixed(3) + '</b>'
+    + '　出膛 ' + s.pen0 + ' mm<br>MAPE ' + s.mape.toFixed(2) + '%　最大单点 ' + s.maxerr.toFixed(1) + '%（' + n + ' 个点）<br>'
+    + '<span style="color:var(--dim)">' + tip + '</span>';
+}
+
+/* ---------- 渲染 ---------- */
 function pick(){
   const box = $('pick');
   box.innerHTML = '';
   SHELLS.forEach((s, i) => {
     const b = document.createElement('button');
     b.textContent = s.name;
-    b.className = i === cur ? 'on' : '';
-    b.onclick = () => { cur = i; render(); };
+    b.className = (!custom && i === cur) ? 'on' : '';
+    b.onclick = () => { custom = null; cur = i; render(); };
     box.appendChild(b);
   });
-  render();
 }
 
 function render(){
-  const s = SHELLS[cur];
+  const s = active();
   $('oK').textContent = s.K;
   $('oDrag').textContent = s.drag.toFixed(3);
   $('oMape').innerHTML = s.mape.toFixed(2) + '<span class="u">%</span>';
   $('oMax').innerHTML = s.maxerr.toFixed(1) + '<span class="u">%</span>';
-  $('oInfo').innerHTML = s.kind + '<br>' + s.cal + ' mm · ' + s.mass + ' kg · ' + s.v0
+  $('oInfo').innerHTML = (s.kind || '') + '<br>' + s.cal + ' mm · ' + s.mass + ' kg · ' + s.v0
     + ' m/s · 出膛 ' + s.pen0 + ' mm';
 
   const er = s.xs.map((x, i) => (penAt(s, x) / s.table[i] - 1) * 100);
-  const head = '<tr><th>距离 (m)</th>' + s.xs.map(x => '<th>' + Math.round(x*1000) + '</th>').join('') + '</tr>';
-  $('tbl').querySelector('thead').innerHTML = head;
+  $('tbl').querySelector('thead').innerHTML =
+    '<tr><th>距离 (m)</th>' + s.xs.map(x => '<th>' + Math.round(x*1000) + '</th>').join('') + '</tr>';
   $('tbl').querySelector('tbody').innerHTML =
     '<tr><td>实测 mm</td>' + s.table.map(v => '<td>' + v + '</td>').join('') + '</tr>' +
     '<tr><td>模型 mm</td>' + er.map((e, i) => '<td>' + (s.table[i] * (1 + e/100)).toFixed(0) + '</td>').join('') + '</tr>' +
     '<tr><td>误差</td>' + er.map(e => '<td>' + (e >= 0 ? '+' : '') + e.toFixed(1) + '%</td>').join('') + '</tr>';
 
-  const box = $('pick');
-  [...box.children].forEach((b, i) => b.className = (i === cur ? 'on' : ''));
+  pick();
   draw(s);
 }
 
@@ -190,13 +318,14 @@ function draw(s){
   const g = cv.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0);
   g.clearRect(0,0,W,H);
 
-  const L=56,R=20,T=18,B=36, xmax=3.1;
-  const p0 = pen0(s);
+  const xEnd = Math.max(3, ...s.xs.map(x => x * 1.05));
+  const L=56,R=20,T=18,B=36;
+  const p0 = pen0f(s.cal, s.mass, s.v0, s.K);
   const raw = p0 * 1.1 / 5;
   const mag = Math.pow(10, Math.floor(Math.log10(raw)));
   const step = [1,2,2.5,5,10].map(k => k*mag).find(k => k >= raw) || 50;
   const ymax = Math.ceil(p0 * 1.1 / step) * step;
-  const sx = x => L + x / xmax * (W - L - R);
+  const sx = x => L + x / (xEnd * 1.02) * (W - L - R);
   const sy = y => H - B - y / ymax * (H - T - B);
 
   g.strokeStyle='#1e2c42'; g.lineWidth=1; g.font='11px "Segoe UI",sans-serif'; g.fillStyle='#7d92ab';
@@ -207,15 +336,15 @@ function draw(s){
     g.fillText(Math.round(y), L-8, yy+4);
   }
   g.textAlign='center';
-  for (let x=0; x<=3; x+=0.5){
+  for (let x=0; x<=xEnd; x+=0.5){
     const xx = sx(x);
     g.beginPath(); g.moveTo(xx,T); g.lineTo(xx,H-B); g.stroke();
-    g.fillText(x === 3 ? '3 km' : x, xx, H-B+18);
+    g.fillText(x === xEnd ? xEnd.toFixed(1) + ' km' : x, xx, H-B+18);
   }
   g.textAlign='left';
 
   g.beginPath();
-  for (let x=0;x<=3;x+=0.01){
+  for (let x=0;x<=xEnd;x+=0.01){
     const xx=sx(x), yy=sy(penAt(s,x));
     x===0 ? g.moveTo(xx,yy) : g.lineTo(xx,yy);
   }
@@ -229,8 +358,11 @@ function draw(s){
   });
 }
 
-pick();
-window.addEventListener('resize', () => draw(SHELLS[cur]));
+buildRows();
+$('fitBtn').onclick = doFit;
+$('clrBtn').onclick = () => { custom = null; $('fitOut').textContent = '已回到预设。'; render(); };
+render();
+window.addEventListener('resize', () => draw(active()));
 </script>
 </body>
 </html>
